@@ -1,0 +1,39 @@
+{
+  "date": "2026-04-17T08:31:34.848601",
+  "model": "Qwen2-VL-7B-Instruct",
+  "ai_source": "stable_diffusion",
+  "real_source": "imagenet",
+  "num_samples_shown": 4,
+  "descriptions": [
+    {
+      "raw_text": "FEATURE_TYPE: frequency\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less complex frequency content compared to the real images. The patterns and textures in AI images appear smoother and less detailed.\n  Real images: The real photographs show a more diverse and complex frequency content, with various textures and patterns that are more intricate and detailed.\n\nDIFFERENCE: The frequency content in AI-generated images is less complex and uniform compared to the real photographs, which have a more diverse and intricate texture.\n\nMEASURABLE_SIGNAL: frequency_complexity\nSCORE_RULE: score=1.0 (AI) when frequency_complexity is LOWER than threshold\nVERIFY: AI images have lower frequency complexity → so SCORE_RULE uses LOWER.",
+      "role": "frequency_agent",
+      "gen_time": 15.755252122879028
+    },
+    {
+      "raw_text": "FEATURE_TYPE: texture\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less detailed texture compared to the real photographs.\n  Real images: The real photographs have a more varied and detailed texture, with visible fine-grained details and natural variations.\nDIFFERENCE: The AI-generated images have less fine-grained detail and appear smoother compared to the real photographs.\nMEASURABLE_SIGNAL: texture_complexity\nSCORE_RULE: score=1.0 (AI) when texture_complexity is LOWER than threshold\nVERIFY: AI images have lower texture complexity → so SCORE_RULE uses LOWER.",
+      "role": "texture_agent",
+      "gen_time": 14.220343589782715
+    },
+    {
+      "raw_text": "FEATURE_TYPE: gradient\nOBSERVATION:\n  AI images: The gradients in AI-generated images appear to be smoother and less distinct compared to the real images.\n  Real images: The gradients in real photographs are sharper and more pronounced, indicating a higher contrast between different regions.\nDIFFERENCE: The gradients in AI-generated images are less sharp and have lower contrast compared to real photographs.\nMEASURABLE_SIGNAL: gradient_strength\nSCORE_RULE: score=1.0 (AI) when gradient_strength is lower than threshold\nVERIFY: AI images have lower gradient_strength → so SCORE_RULE uses LOWER",
+      "role": "gradient_agent",
+      "gen_time": 13.607214450836182
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Color\nOBSERVATION:\n  AI images: The AI-generated images exhibit a higher degree of color saturation and a wider range of color distribution compared to the real photographs. The colors appear more vibrant and less natural.\n  Real images: The real photographs have a more subdued and natural color palette, with less intense saturation and a narrower range of color distribution.\nDIFFERENCE: The AI-generated images have a higher color saturation and a wider color distribution compared to the real photographs.\nMEASURABLE_SIGNAL: Color Saturation\nSCORE_RULE: score=1.0 (AI) when Color Saturation is HIGHER than threshold\nVERIFY: AI images have higher color saturation → so SCORE_RULE uses HIGHER.",
+      "role": "color_agent",
+      "gen_time": 15.268415212631226
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Noise\nOBSERVATION:\n  AI images: The AI-generated images appear to have less visible noise compared to the real images.\n  Real images: The real images show more visible noise, especially in the background and on the surfaces of objects.\nDIFFERENCE: AI images have less noise than real images.\nMEASURABLE_SIGNAL: Noise Level\nSCORE_RULE: score=1.0 (AI) when Noise Level is lower than threshold\nVERIFY: AI images have lower noise levels → so SCORE_RULE uses LOWER.",
+      "role": "noise_agent",
+      "gen_time": 12.365365982055664
+    },
+    {
+      "raw_text": "FEATURE_TYPE: structure\nOBSERVATION:\n  AI images: The composition of AI-generated images tends to be more regular and less random. The objects in AI images are often placed in a more predictable and symmetrical manner.\n  Real images: Real photographs have a more varied and less predictable spatial composition. The objects in real images are often placed in a more natural and random manner.\nDIFFERENCE: AI images have a more regular and symmetrical structure compared to real photographs.\nMEASURABLE_SIGNAL: Symmetry\nSCORE_RULE: score=1.0 (AI) when Symmetry is HIGHER than threshold\nVERIFY: AI images have higher symmetry → so SCORE_RULE uses HIGHER.",
+      "role": "structure_agent",
+      "gen_time": 14.945921182632446
+    }
+  ]
+}

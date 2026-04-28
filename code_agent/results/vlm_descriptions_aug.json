@@ -1,0 +1,190 @@
+{
+  "date": "2026-04-19T09:56:54.244353",
+  "model": "Qwen2-VL-7B-Instruct",
+  "ai_source": "stable_diffusion",
+  "real_source": "imagenet",
+  "num_samples_shown": 4,
+  "n_aug": 5,
+  "descriptions": [
+    {
+      "raw_text": "FEATURE_TYPE: frequency\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less complex frequency content compared to the real photographs. The AI images appear smoother and less detailed in the frequency domain.\n  Real images: The real photographs show a more diverse and complex frequency content, with visible patterns and textures that are characteristic of real-world images.\nDIFFERENCE: The AI-generated images have a simpler frequency content compared to the real photographs.\nMEASURABLE_SIGNAL: frequency_complexity\nSCORE_RULE: score=1.0 (AI) when frequency_complexity is LOWER than threshold\nVERIFY: AI images have lower frequency complexity → so SCORE_RULE uses LOWER.",
+      "role": "frequency_agent",
+      "gen_time": 16.070473194122314,
+      "aug_idx": 0
+    },
+    {
+      "raw_text": "FEATURE_TYPE: texture\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less detailed texture, especially in the kitchen scenes where the surfaces appear smoother and less varied.\n  Real images: The real photographs show a more diverse and detailed texture, with visible grain and imperfections in the materials like wood, metal, and fabric.\nDIFFERENCE: The AI-generated images have less fine-grained detail and texture variation compared to the real photographs.\nMEASURABLE_SIGNAL: texture_complexity\nSCORE_RULE: score=1.0 (AI) when texture_complexity is LOWER than threshold\nVERIFY: AI images have lower texture complexity → so SCORE_RULE uses LOWER.",
+      "role": "texture_agent",
+      "gen_time": 14.012038946151733,
+      "aug_idx": 0
+    },
+    {
+      "raw_text": "FEATURE_TYPE: gradient\nOBSERVATION:\n  AI images: The gradients in AI-generated images appear smoother and less defined, with less sharp transitions between different regions.\n  Real images: The gradients in real photographs are sharper and more defined, with clear transitions between different regions.\nDIFFERENCE: The gradients in AI-generated images are less sharp and defined compared to real photographs.\nMEASURABLE_SIGNAL: gradient_strength\nSCORE_RULE: score=1.0 (AI) when gradient_strength is LOWER than threshold\nVERIFY: AI images have lower gradient_strength → so SCORE_RULE uses LOWER",
+      "role": "gradient_agent",
+      "gen_time": 12.34072470664978,
+      "aug_idx": 0
+    },
+    {
+      "raw_text": "FEATURE_TYPE: color\nOBSERVATION:\n  AI images: The AI-generated images exhibit a higher color saturation and a more vibrant color palette compared to the real photographs.\n  Real images: The real photographs have a more subdued and natural color palette, with less intense saturation.\nDIFFERENCE: The AI-generated images have a higher color saturation and more vibrant colors compared to the real photographs.\nMEASURABLE_SIGNAL: color_saturation\nSCORE_RULE: score=1.0 (AI) when color_saturation is HIGHER than threshold\nVERIFY: AI images have higher color saturation → so SCORE_RULE uses HIGHER.",
+      "role": "color_agent",
+      "gen_time": 13.046744585037231,
+      "aug_idx": 0
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Noise\nOBSERVATION:\n  AI images: The AI-generated images appear to have less visible noise compared to the real images.\n  Real images: The real images show more visible noise, especially in the textures and gradients.\nDIFFERENCE: AI images have less noise than real images.\nMEASURABLE_SIGNAL: Noise Level\nSCORE_RULE: score=1.0 (AI) when Noise Level is lower than threshold\nVERIFY: AI images have lower noise levels → so SCORE_RULE uses LOWER.",
+      "role": "noise_agent",
+      "gen_time": 11.35695481300354,
+      "aug_idx": 0
+    },
+    {
+      "raw_text": "FEATURE_TYPE: structure\nOBSERVATION:\n  AI images: The AI-generated images show a more uniform and less complex structure, with less variation in the elements present.\n  Real images: The real photographs exhibit a more diverse and complex structure, with various elements such as buildings, vehicles, and natural scenes.\nDIFFERENCE: The AI-generated images have a simpler and more uniform structure compared to the real photographs.\nMEASURABLE_SIGNAL: complexity\nSCORE_RULE: score=1.0 (AI) when complexity is LOWER than threshold\nVERIFY: AI images have lower complexity → so SCORE_RULE uses LOWER",
+      "role": "structure_agent",
+      "gen_time": 12.710186958312988,
+      "aug_idx": 0
+    },
+    {
+      "raw_text": "FEATURE_TYPE: frequency\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less complex frequency content, with less variation in texture and pattern.\n  Real images: The real photographs show a more diverse and complex frequency content, with various textures and patterns that are more regular and consistent.\nDIFFERENCE: The AI-generated images have a simpler and less varied frequency content compared to the real photographs.\nMEASURABLE_SIGNAL: frequency_complexity\nSCORE_RULE: score=1.0 (AI) when frequency_complexity is LOWER than threshold\nVERIFY: AI images have lower frequency complexity → so SCORE_RULE uses LOWER.",
+      "role": "frequency_agent",
+      "gen_time": 13.381417989730835,
+      "aug_idx": 1
+    },
+    {
+      "raw_text": "FEATURE_TYPE: texture\nOBSERVATION:\n  AI images: The AI-generated images have a more uniform and less detailed texture compared to the real images.\n  Real images: The real images have a more varied and detailed texture, with visible fine-grained details and smoothness.\nDIFFERENCE: The AI-generated images have less fine-grained detail and smoothness compared to the real images.\nMEASURABLE_SIGNAL: texture_complexity\nSCORE_RULE: score=1.0 (AI) when texture_complexity is LOWER than threshold\nVERIFY: AI images have lower texture complexity → so SCORE_RULE uses LOWER.",
+      "role": "texture_agent",
+      "gen_time": 13.035216808319092,
+      "aug_idx": 1
+    },
+    {
+      "raw_text": "FEATURE_TYPE: gradient\nOBSERVATION:\n  AI images: The gradients in AI-generated images appear to be smoother and less pronounced compared to the real images.\n  Real images: The gradients in real photographs are sharper and more defined, indicating a higher contrast between different regions.\nDIFFERENCE: The gradients in AI-generated images are less sharp and have lower contrast compared to real photographs.\nMEASURABLE_SIGNAL: gradient_strength\nSCORE_RULE: score=1.0 (AI) when gradient_strength is LOWER than threshold\nVERIFY: AI images have lower gradient_strength → so SCORE_RULE uses LOWER",
+      "role": "gradient_agent",
+      "gen_time": 12.729509115219116,
+      "aug_idx": 1
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Color\nOBSERVATION:\n  AI images: The AI-generated images appear to have more saturated colors and less natural color distribution compared to the real images.\n  Real images: The real images have more natural and varied color distributions, with realistic saturation levels.\nDIFFERENCE: The AI-generated images have less natural color distribution and more saturated colors compared to the real images.\nMEASURABLE_SIGNAL: Color Saturation\nSCORE_RULE: score=1.0 (AI) when Color Saturation is HIGHER than threshold\nVERIFY: AI images have HIGHER color saturation → so SCORE_RULE uses HIGHER.",
+      "role": "color_agent",
+      "gen_time": 13.482064962387085,
+      "aug_idx": 1
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Noise\nOBSERVATION:\n  AI images: The AI-generated images appear to have less visible noise compared to the real images.\n  Real images: The real images show more visible noise, especially in the textures and gradients.\nDIFFERENCE: AI images have less noise than real images.\nMEASURABLE_SIGNAL: Noise Level\nSCORE_RULE: score=1.0 (AI) when Noise Level is lower than threshold\nVERIFY: AI images have lower noise levels → so SCORE_RULE uses LOWER.",
+      "role": "noise_agent",
+      "gen_time": 11.778852462768555,
+      "aug_idx": 1
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Structure\nOBSERVATION:\n  AI images: The AI-generated images have a more uniform and less complex structure, with clear, defined lines and shapes.\n  Real images: The real photographs have a more varied and complex structure, with natural variations in texture, lighting, and composition.\nDIFFERENCE: The AI-generated images have a simpler and more uniform structure compared to the real photographs.\nMEASURABLE_SIGNAL: Structure Complexity\nSCORE_RULE: score=1.0 (AI) when Structure Complexity is LOWER than threshold\nVERIFY: AI images have lower structure complexity → so SCORE_RULE uses LOWER.",
+      "role": "structure_agent",
+      "gen_time": 13.336777210235596,
+      "aug_idx": 1
+    },
+    {
+      "raw_text": "FEATURE_TYPE: frequency\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less complex frequency content. The patterns are less varied and the edges are sharper.\n  Real images: The real photographs have a more diverse and complex frequency content. The patterns are more varied and the edges are softer.\nDIFFERENCE: The AI-generated images have a simpler and more uniform frequency content compared to the real photographs.\nMEASURABLE_SIGNAL: frequency_complexity\nSCORE_RULE: score=1.0 (AI) when frequency_complexity is LOWER than threshold\nVERIFY: AI images have lower frequency complexity → so SCORE_RULE uses LOWER",
+      "role": "frequency_agent",
+      "gen_time": 13.86193561553955,
+      "aug_idx": 2
+    },
+    {
+      "raw_text": "FEATURE_TYPE: texture\nOBSERVATION:\n  AI images: The AI-generated images have a more uniform and less detailed texture compared to the real images.\n  Real images: The real images have a more varied and detailed texture, with visible fine-grained details and natural variations.\nDIFFERENCE: The AI-generated images have less fine-grained detail and smoother texture compared to the real images.\nMEASURABLE_SIGNAL: texture_complexity\nSCORE_RULE: score=1.0 (AI) when texture_complexity is LOWER than threshold\nVERIFY: AI images have lower texture complexity → so SCORE_RULE uses LOWER.",
+      "role": "texture_agent",
+      "gen_time": 13.254923582077026,
+      "aug_idx": 2
+    },
+    {
+      "raw_text": "FEATURE_TYPE: gradient\nOBSERVATION:\n  AI images: The gradients in AI-generated images appear to be more pronounced and sharper, with clear boundaries between different colors and shapes.\n  Real images: In real photographs, the gradients are less sharp and more subtle, with softer transitions between colors and edges.\nDIFFERENCE: The gradients in AI images are more pronounced and sharper compared to real photographs.\nMEASURABLE_SIGNAL: gradient_strength\nSCORE_RULE: score=1.0 (AI) when gradient_strength is HIGHER than threshold\nVERIFY: AI images have higher gradient strength → so SCORE_RULE uses HIGHER.",
+      "role": "gradient_agent",
+      "gen_time": 13.53905963897705,
+      "aug_idx": 2
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Color\nOBSERVATION:\n  AI images: The AI-generated images exhibit a wider range of colors with higher saturation and contrast. The colors appear more vibrant and less natural.\n  Real images: The real photographs have more muted and natural colors with lower saturation and contrast. The colors appear more subdued and realistic.\nDIFFERENCE: The AI-generated images have more saturated and vibrant colors compared to the real photographs.\nMEASURABLE_SIGNAL: Color Saturation\nSCORE_RULE: score=1.0 (AI) when Color Saturation is HIGHER than threshold\nVERIFY: AI images have HIGHER color saturation → so SCORE_RULE uses HIGHER.",
+      "role": "color_agent",
+      "gen_time": 14.29681921005249,
+      "aug_idx": 2
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Noise\nOBSERVATION:\n  AI images: The AI-generated images appear to have less visible noise compared to the real images.\n  Real images: The real images show more visible noise, especially in the background and on the surfaces of objects.\nDIFFERENCE: AI images have less noise than real images.\nMEASURABLE_SIGNAL: Noise Level\nSCORE_RULE: score=1.0 (AI) when Noise Level is lower than threshold\nVERIFY: AI images have lower noise level → so SCORE_RULE uses LOWER.",
+      "role": "noise_agent",
+      "gen_time": 12.252588748931885,
+      "aug_idx": 2
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Structure\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less complex structure, with less variation in the arrangement of objects and less detail in the textures.\n  Real images: The real photographs show a more diverse and complex structure, with a variety of objects and textures, and a more natural composition.\nDIFFERENCE: The AI-generated images have a simpler and less detailed structure compared to the real photographs.\nMEASURABLE_SIGNAL: Structure Complexity\nSCORE_RULE: score=1.0 (AI) when Structure Complexity is LOWER than threshold\nVERIFY: AI images have lower structure complexity → so SCORE_RULE uses LOWER.",
+      "role": "structure_agent",
+      "gen_time": 14.11728835105896,
+      "aug_idx": 2
+    },
+    {
+      "raw_text": "FEATURE_TYPE: frequency\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less complex frequency content, with fewer high-frequency details and sharper edges.\n  Real images: The real photographs have a more diverse and complex frequency content, with a higher presence of high-frequency details and sharper edges.\nDIFFERENCE: The AI-generated images have less frequency content compared to the real photographs.\nMEASURABLE_SIGNAL: frequency_energy\nSCORE_RULE: score=1.0 (AI) when frequency_energy is LOWER than threshold\nVERIFY: AI images have lower frequency_energy → so SCORE_RULE uses LOWER",
+      "role": "frequency_agent",
+      "gen_time": 13.360613822937012,
+      "aug_idx": 3
+    },
+    {
+      "raw_text": "FEATURE_TYPE: texture\nOBSERVATION:\n  AI images: The AI-generated images have a more uniform and less detailed texture compared to the real images.\n  Real images: The real images have a more varied and detailed texture, with visible fine-grained details and natural variations.\nDIFFERENCE: The AI-generated images have less fine-grained detail and texture variation compared to the real images.\nMEASURABLE_SIGNAL: texture_complexity\nSCORE_RULE: score=1.0 (AI) when texture_complexity is LOWER than threshold\nVERIFY: AI images have lower texture complexity → so SCORE_RULE uses LOWER.",
+      "role": "texture_agent",
+      "gen_time": 13.376163721084595,
+      "aug_idx": 3
+    },
+    {
+      "raw_text": "FEATURE_TYPE: gradient\nOBSERVATION:\n  AI images: The gradients in AI-generated images appear to be smoother and less pronounced compared to the real images.\n  Real images: The gradients in real photographs are sharper and more distinct, indicating a higher level of detail and contrast.\nDIFFERENCE: The gradients in AI-generated images are less sharp and have lower magnitude compared to real photographs.\nMEASURABLE_SIGNAL: gradient_magnitude\nSCORE_RULE: score=1.0 (AI) when gradient_magnitude is lower than threshold\nVERIFY: AI images have lower gradient magnitude → so SCORE_RULE uses LOWER",
+      "role": "gradient_agent",
+      "gen_time": 13.246000289916992,
+      "aug_idx": 3
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Color\nOBSERVATION:\n  AI images: The AI-generated images appear to have a more uniform and less varied color palette compared to the real images.\n  Real images: The real images show a wider range of colors with more natural variations and contrasts.\nDIFFERENCE: The AI-generated images have less color variation and a more uniform color distribution compared to the real images.\nMEASURABLE_SIGNAL: Color Variance\nSCORE_RULE: score=1.0 (AI) when Color Variance is LOWER than threshold\nVERIFY: AI images have lower Color Variance → so SCORE_RULE uses LOWER",
+      "role": "color_agent",
+      "gen_time": 13.333255767822266,
+      "aug_idx": 3
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Noise\nOBSERVATION:\n  AI images: The AI-generated images appear to have less visible noise compared to the real images.\n  Real images: The real images show more visible noise, especially in the background and on the surfaces of objects.\nDIFFERENCE: AI images have less noise than real images.\nMEASURABLE_SIGNAL: Noise Level\nSCORE_RULE: score=1.0 (AI) when Noise Level is lower than threshold\nVERIFY: AI images have lower noise level → so SCORE_RULE uses LOWER.",
+      "role": "noise_agent",
+      "gen_time": 12.252916812896729,
+      "aug_idx": 3
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Structure\nOBSERVATION:\n  AI images: The AI-generated images show a high level of symmetry and coherence in the clothing and poses of the individuals.\n  Real images: The real photographs show a more diverse range of poses and clothing styles, with less symmetry and coherence.\nDIFFERENCE: The AI-generated images have a higher level of symmetry and coherence compared to the real photographs.\nMEASURABLE_SIGNAL: Symmetry\nSCORE_RULE: score=1.0 (AI) when Symmetry is HIGHER than threshold\nVERIFY: AI images have HIGHER symmetry → so SCORE_RULE uses HIGHER.",
+      "role": "structure_agent",
+      "gen_time": 13.721543550491333,
+      "aug_idx": 3
+    },
+    {
+      "raw_text": "FEATURE_TYPE: frequency\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less complex frequency content compared to the real images. The AI images appear smoother and less detailed in the frequency domain.\n  Real images: The real photographs show a more diverse and complex frequency content, with various textures and patterns that are not present in the AI-generated images.\nDIFFERENCE: The AI-generated images have a simpler and more uniform frequency content compared to the real photographs.\nMEASURABLE_SIGNAL: frequency_complexity\nSCORE_RULE: score=1.0 (AI) when frequency_complexity is LOWER than threshold\nVERIFY: AI images have lower frequency complexity → so SCORE_RULE uses LOWER.",
+      "role": "frequency_agent",
+      "gen_time": 14.787986278533936,
+      "aug_idx": 4
+    },
+    {
+      "raw_text": "FEATURE_TYPE: texture\nOBSERVATION:\n  AI images: The AI-generated images exhibit a more uniform and less detailed texture compared to the real photographs.\n  Real images: The real photographs have a more varied and detailed texture, with visible fine-grained details and natural variations.\nDIFFERENCE: The AI-generated images have less fine-grained detail and appear smoother than the real photographs.\nMEASURABLE_SIGNAL: texture_complexity\nSCORE_RULE: score=1.0 (AI) when texture_complexity is LOWER than threshold\nVERIFY: AI images have lower texture complexity → so SCORE_RULE uses LOWER.",
+      "role": "texture_agent",
+      "gen_time": 13.28580904006958,
+      "aug_idx": 4
+    },
+    {
+      "raw_text": "FEATURE_TYPE: gradient\nOBSERVATION:\n  AI images: The gradients in AI-generated images appear to be smoother and less pronounced compared to the real images.\n  Real images: The gradients in real photographs are sharper and more distinct, indicating a higher contrast between different regions.\nDIFFERENCE: The gradients in AI-generated images are less sharp and have lower contrast compared to real photographs.\nMEASURABLE_SIGNAL: gradient_strength\nSCORE_RULE: score=1.0 (AI) when gradient_strength is lower than threshold\nVERIFY: AI images have lower gradient_strength → so SCORE_RULE uses LOWER",
+      "role": "gradient_agent",
+      "gen_time": 13.085031509399414,
+      "aug_idx": 4
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Color\nOBSERVATION:\n  AI images: The AI-generated images have a more saturated and vibrant color palette, with higher contrast between colors.\n  Real images: The real photographs have a more natural and muted color palette, with softer transitions between colors.\nDIFFERENCE: The AI-generated images have a higher color saturation and contrast compared to the real photographs.\nMEASURABLE_SIGNAL: Color Saturation\nSCORE_RULE: score=1.0 (AI) when Color Saturation is HIGHER than threshold\nVERIFY: AI images have higher color saturation → so SCORE_RULE uses HIGHER.",
+      "role": "color_agent",
+      "gen_time": 13.424148082733154,
+      "aug_idx": 4
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Noise\nOBSERVATION:\n  AI images: The AI-generated images appear to have less visible noise compared to the real images.\n  Real images: The real images show more visible noise, especially in the textures and gradients.\nDIFFERENCE: AI images have less noise than real images.\nMEASURABLE_SIGNAL: Noise Level\nSCORE_RULE: score=1.0 (AI) when Noise Level is lower than threshold\nVERIFY: AI images have lower noise levels → so SCORE_RULE uses LOWER.",
+      "role": "noise_agent",
+      "gen_time": 11.953101873397827,
+      "aug_idx": 4
+    },
+    {
+      "raw_text": "FEATURE_TYPE: Structure\nOBSERVATION:\n  AI images: The AI-generated images show a variety of suitcases arranged in a structured manner on shelves, with a clear symmetry in the arrangement.\n  Real images: The real photographs depict more natural and less structured scenes, such as a cow on a beach and a fox in the wild, with less symmetry in the composition.\nDIFFERENCE: AI images have a more structured and symmetrical composition compared to real photographs.\nMEASURABLE_SIGNAL: Symmetry\nSCORE_RULE: score=1.0 (AI) when Symmetry is HIGHER than threshold\nVERIFY: AI images have higher symmetry → so SCORE_RULE uses HIGHER.",
+      "role": "structure_agent",
+      "gen_time": 14.578391313552856,
+      "aug_idx": 4
+    }
+  ]
+}

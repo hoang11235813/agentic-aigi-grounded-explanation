@@ -1,0 +1,1 @@
+afhq, big_gan, celehbahq, cips, coco, cycle_gan, ddpm, denoising_diffusion_gan, diffusion_gan, face_synthetics, ffhq, gansformer, gau_gan, generative_inpainting, glide, imagenet, lama, landscape, latent_diffusion, lsun, mat, metfaces, palette, pro_gan, projected_gan, sfhq, stable_diffusion, star_gan, stylegan1, stylegan2, stylegan3, taming_transformer, vq_diffusion
