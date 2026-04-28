@@ -8,3 +8,20 @@ __pycache__/
 unrelated/
 archive/
 agents_method/
+
+# Content files — only folder structure tracked
+*.py
+*.ipynb
+*.json
+*.md
+*.txt
+*.drawio
+*.svg
+*.yaml
+*.yml
+*.png
+*.jpg
+*.jpeg
+
+# Exception: keep .gitkeep
+!.gitkeep
