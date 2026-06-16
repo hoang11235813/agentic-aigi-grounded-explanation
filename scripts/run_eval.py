@@ -80,7 +80,9 @@ def main() -> None:
     ap.add_argument("--baseline", type=float, default=0.0)
     ap.add_argument("--tol", type=float, default=0.05)
     ap.add_argument("--bank-stems", default="detector/retrieval_bank.npz")
-    ap.add_argument("--max-audit", type=int, default=50)
+    ap.add_argument("--max-audit", type=int, default=200)
+    ap.add_argument("--no-stratify", action="store_true",
+                    help="uniform sample instead of even-per-generator")
     args = ap.parse_args()
 
     recs, keys, _ = load_records(Path(args.csv))
@@ -102,8 +104,11 @@ def main() -> None:
     Path(args.report).write_text(rep.render())
     print(rep.render())
 
-    # audit queue for the not-yet-graded fired images
-    q = build_audit_queue(recs, keys, max_n=args.max_audit)
+    # audit queue for the not-yet-graded fired images.
+    # stratify by generator (filename prefix before first '_') so the n is spread
+    # across generators — grounded-precision is generator-dependent.
+    strata = None if args.no_stratify else [k.split("_")[0] for k in keys]
+    q = build_audit_queue(recs, keys, max_n=args.max_audit, strata=strata)
     with open(args.audit_out, "w", newline="") as f:
         w = csv.writer(f); w.writerow(["file", "grade"])
         for k in q:

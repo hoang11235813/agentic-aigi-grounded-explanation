@@ -81,14 +81,37 @@ def over_fire_rate(records: Sequence[EvalRecord]) -> dict:
 # ── 3. fake-side explanation faithfulness (audit) ────────────────────────────
 
 def build_audit_queue(records: Sequence[EvalRecord], keys: Sequence[str],
-                      max_n: int = 50, seed: int = 0) -> list[str]:
-    """Sample fired images (keyed) for human grounded-precision grading. Grading is
-    the only non-free part; sample a bounded queue rather than annotating everything."""
-    fired_keys = [k for r, k in zip(records, keys) if r.fired]
-    if len(fired_keys) <= max_n:
-        return list(fired_keys)
+                      max_n: int = 200, seed: int = 0,
+                      strata: Optional[Sequence[str]] = None) -> list[str]:
+    """Sample fired images (keyed) for human grounded-precision grading — the only
+    non-free part. Default n=200 gives ~±5.5pp CI at p≈0.2 (vs ±11pp at n=50).
+
+    If `strata` is given (one label per record, e.g. generator), allocate the budget
+    EVENLY across strata so the queue is representative (grounded-precision is
+    generator-dependent) instead of dominated by the most-firing generator."""
     rng = np.random.default_rng(seed)
-    return list(rng.choice(fired_keys, size=max_n, replace=False))
+    fired = [(k, s) for r, k, s in
+             zip(records, keys, strata or [None] * len(records)) if r.fired]
+    if len(fired) <= max_n:
+        return [k for k, _ in fired]
+    if strata is None:
+        idx = rng.choice(len(fired), size=max_n, replace=False)
+        return [fired[i][0] for i in idx]
+    # even allocation across strata, capped by availability
+    groups: dict[object, list[str]] = {}
+    for k, s in fired:
+        groups.setdefault(s, []).append(k)
+    per = max(1, max_n // len(groups))
+    out: list[str] = []
+    for s, ks in groups.items():
+        take = min(per, len(ks))
+        out.extend(rng.choice(ks, size=take, replace=False).tolist())
+    # top up to max_n from the remaining pool if even-split under-fills
+    if len(out) < max_n:
+        rest = [k for k, _ in fired if k not in set(out)]
+        extra = min(max_n - len(out), len(rest))
+        out.extend(rng.choice(rest, size=extra, replace=False).tolist())
+    return out[:max_n]
 
 
 def grounded_precision(graded: Sequence[str]) -> dict:
