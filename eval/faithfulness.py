@@ -52,6 +52,76 @@ class EvalRecord:
         )
 
 
+# ── 0. detection metrics (SCAFFOLD, not the contribution) ────────────────────
+# These establish the premise "B-Free already solves detection" — which is exactly
+# why the contribution can pivot to faithful EXPLANATION. Report them, but frame them
+# as context: AUC = backbone discriminability (threshold-free, on cal_p);
+# acc/F1/bal-acc = the SYSTEM after the Critic's abstain governance (decided-only +
+# coverage). Do NOT sell these numbers as the contribution.
+
+def _rankdata(a: np.ndarray) -> np.ndarray:
+    """Average ranks (1-based), tie-aware — for a numpy-only AUC."""
+    a = np.asarray(a, float)
+    order = a.argsort()
+    sorted_a = a[order]
+    res = np.arange(1, len(a) + 1, dtype=float)
+    j = 0
+    while j < len(a):
+        k = j
+        while k + 1 < len(a) and sorted_a[k + 1] == sorted_a[j]:
+            k += 1
+        if k > j:
+            res[j:k + 1] = (j + 1 + k + 1) / 2.0
+        j = k + 1
+    ranks = np.empty(len(a), float)
+    ranks[order] = res
+    return ranks
+
+
+def auc(scores: np.ndarray, labels: np.ndarray) -> Optional[float]:
+    """ROC-AUC via Mann-Whitney (higher score = more fake; label 1=fake)."""
+    scores = np.asarray(scores, float); labels = np.asarray(labels, int)
+    n_pos = int((labels == 1).sum()); n_neg = int((labels == 0).sum())
+    if n_pos == 0 or n_neg == 0:
+        return None
+    r = _rankdata(scores)
+    return round((r[labels == 1].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg), 4)
+
+
+def detection_metrics(records: Sequence[EvalRecord]) -> dict:
+    """Scaffold detection numbers. AUC over ALL labelled (cal_p, threshold-free);
+    acc/precision/recall/F1/bal-acc on the Critic's DECIDED verdicts only (+coverage,
+    since the system may ABSTAIN)."""
+    lab = [r for r in records if r.label is not None]
+    if not lab:
+        return {"n_labelled": 0}
+    a = auc(np.array([r.cal_p for r in lab]), np.array([r.label for r in lab]))
+
+    decided = [r for r in lab if r.verdict in ("fake", "real")]
+    tp = sum(1 for r in decided if r.verdict == "fake" and r.label == 1)
+    fp = sum(1 for r in decided if r.verdict == "fake" and r.label == 0)
+    tn = sum(1 for r in decided if r.verdict == "real" and r.label == 0)
+    fn = sum(1 for r in decided if r.verdict == "real" and r.label == 1)
+    nd = len(decided)
+    prec = tp / (tp + fp) if (tp + fp) else None
+    rec = tp / (tp + fn) if (tp + fn) else None
+    tnr = tn / (tn + fp) if (tn + fp) else None
+    f1 = (2 * prec * rec / (prec + rec)) if (prec and rec) else None
+    bal = ((rec + tnr) / 2) if (rec is not None and tnr is not None) else None
+    return {
+        "n_labelled": len(lab),
+        "auc": a,
+        "coverage": round(nd / len(lab), 4),            # decided / labelled (abstain-aware)
+        "accuracy": round((tp + tn) / nd, 4) if nd else None,
+        "precision": round(prec, 4) if prec is not None else None,
+        "recall_tpr": round(rec, 4) if rec is not None else None,
+        "tnr": round(tnr, 4) if tnr is not None else None,
+        "f1": round(f1, 4) if f1 is not None else None,
+        "balanced_accuracy": round(bal, 4) if bal is not None else None,
+        "confusion": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
+    }
+
+
 # ── 1. verdict calibration (A) ───────────────────────────────────────────────
 
 def calibration_ece(records: Sequence[EvalRecord], n_bins: int = 15) -> Optional[float]:
@@ -164,10 +234,19 @@ class FaithfulnessReport:
     abstain_rate: Optional[float]
     over_dispersion: Optional[float]
     low_vote_fraction: Optional[float]
+    detection: dict = field(default_factory=dict)   # scaffold (not the contribution)
     grounded_precision: Optional[dict] = None  # filled after human audit
 
     def render(self) -> str:
-        L = [f"# Faithfulness report (N={self.n})",
+        d = self.detection
+        L = [f"# Report (N={self.n})",
+             "## Detection (SCAFFOLD — establishes B-Free solves detection; NOT the contribution)",
+             f"- AUC (cal_p, threshold-free) : {d.get('auc')}",
+             f"- balanced-accuracy / F1      : {d.get('balanced_accuracy')} / {d.get('f1')}",
+             f"- accuracy (decided)          : {d.get('accuracy')}  | coverage {d.get('coverage')}",
+             f"- precision / recall / TNR    : {d.get('precision')} / {d.get('recall_tpr')} / {d.get('tnr')}",
+             f"- confusion                   : {d.get('confusion')}",
+             "## Faithfulness (THE CONTRIBUTION)",
              f"- verdict-calibration ECE : {self.ece}   (needs labels; prior 50/50)",
              f"- real-side over-fire     : {self.over_fire.get('n_over_fire')}/"
              f"{self.over_fire.get('n_real')} = {self.over_fire.get('over_fire_rate')}  "
@@ -196,6 +275,7 @@ def faithfulness_report(records: Sequence[EvalRecord],
         abstain_rate=abstain_rate(records),
         over_dispersion=over_dispersion(records),
         low_vote_fraction=low_vote_fraction(records, min_votes),
+        detection=detection_metrics(records),
         grounded_precision=grounded_precision(graded) if graded else None,
     )
 

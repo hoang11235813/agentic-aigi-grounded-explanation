@@ -3,8 +3,10 @@ from __future__ import annotations
 
 from eval import (
     EvalRecord,
+    auc,
     build_audit_queue,
     canary_check,
+    detection_metrics,
     faithfulness_report,
     grounded_precision,
     over_fire_rate,
@@ -98,6 +100,39 @@ def test_low_vote_fraction():
     assert low_vote_fraction(recs, min_votes=2) == round(2 / 3, 4)
 
 
+# ── detection scaffold ──
+
+def test_auc_perfect_separation():
+    scores = [0.9, 0.8, 0.2, 0.1]
+    labels = [1, 1, 0, 0]
+    assert auc(scores, labels) == 1.0
+
+
+def test_auc_ties_half():
+    # all equal scores -> AUC 0.5
+    assert auc([0.5, 0.5, 0.5, 0.5], [1, 1, 0, 0]) == 0.5
+
+
+def test_auc_none_single_class():
+    assert auc([0.9, 0.8], [1, 1]) is None
+
+
+def test_detection_metrics_coverage_and_balacc():
+    recs = [rec(cal_p=0.95, label=1, verdict="fake"),
+            rec(cal_p=0.92, label=1, verdict="fake"),
+            rec(cal_p=0.05, label=0, verdict="real"),
+            rec(cal_p=0.5, label=0, verdict="abstain")]  # abstain -> not decided
+    m = detection_metrics(recs)
+    assert m["coverage"] == 0.75          # 3 of 4 decided
+    assert m["confusion"] == {"tp": 2, "fp": 0, "tn": 1, "fn": 0}
+    assert m["balanced_accuracy"] == 1.0  # on decided
+    assert m["auc"] is not None           # uses cal_p over all 4 labelled
+
+
+def test_detection_metrics_empty_unlabelled():
+    assert detection_metrics([rec(), rec()]) == {"n_labelled": 0}
+
+
 # ── assembled report + monitor ──
 
 def test_report_renders_with_audit():
@@ -105,7 +140,10 @@ def test_report_renders_with_audit():
     r = faithfulness_report(recs, graded=["correct"])
     txt = r.render()
     assert "over-fire" in txt and "grounded-prec" in txt
+    assert "SCAFFOLD" in txt and "AUC" in txt           # detection scaffold present
+    assert "THE CONTRIBUTION" in txt                    # faithfulness framed as core
     assert r.over_fire["over_fire_rate"] == 0.0
+    assert r.detection["coverage"] is not None
 
 
 def test_canary_alert_on_drift():
