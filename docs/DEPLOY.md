@@ -1,0 +1,111 @@
+# Deploy guide — faithful AIGI-explanation pipeline
+
+## 0. Cái gì chạy ở đâu (quan trọng nhất)
+
+| Thành phần | Compute | Nơi chạy |
+|---|---|---|
+| **B-Free forward** (logit + 3840-emb) | GPU (CUDA) | Kaggle 2×T4 / 1 GPU |
+| **GDINO locate** (loci cho LTE) | GPU (co-locate B-Free) | **cùng GPU với B-Free** (CPU 19s/ảnh → chỉ chạy trên GPU) |
+| **Calibrator A** (`detector/calibration.py`) | numpy, CPU | bất kỳ đâu |
+| **Retriever B** (`detector/retrieval.py`) | numpy, CPU | bất kỳ đâu |
+| **Grounding 235B** (LTE examine, crop+vote) | API | OpenRouter — KHÔNG self-host |
+| **Perception 32B** (locate, OPTIONAL nếu dùng GDINO) | API | OpenRouter |
+| **Critic + Explainer + escalation** | pure Python, CPU | bất kỳ đâu |
+
+→ GPU cần cho **B-Free + GDINO** (co-locate, batch Kaggle). Máy bạn (Mac) **không bao giờ** host VLM/B-Free/GDINO.
+
+## 0b. Kênh grounding = locate-then-examine (LTE, partner)
+
+Grounding KHÔNG phải 1 pass full-image — nó là **LTE 2 nửa** (`neuro_symbolic/`):
+- **LOCATE** (`GDinoLocator` / perception): ảnh → loci frontier. GDINO deterministic, GT-50 recall 87% (hand 5/5, text 5/5, face 2/2; structure 8/11 → holistic đỡ). = đòn-bẩy #1 (crop-availability).
+- **EXAMINE** (`CropVoteGrounder`): mỗi locus → crop → ground K lần + 1 pass holistic → **OR-vote** → claims + **`vote_count`**. `vote_count` = confidence-signal vào Critic (3/3=signal, swing=noise), **KHÔNG** union-verdict.
+- Critic gate LOCALIZED bằng `vote_count >= min_votes` (mặc định 2); `vote_count==0` = single-pass không bị phạt.
+
+## 1. Artifact đã build sẵn (post-hoc, training-free)
+- `detector/calibrator.json` — isotonic fit trên 2000-reference (OOF-ECE 0.010).
+- `detector/retrieval_bank.npz` — 2000 B-Free embeddings + label + family.
+
+Hai file này là "labeled-subset products". Không cần build lại trừ khi đổi bộ reference.
+
+## 2. Hai chế độ deploy
+
+### Mode A — BATCH (khuyến nghị cho thesis: chạy 1 lần lấy số, tắt máy được)
+```
+[Kaggle GPU]  B-Free forward toàn bộ ảnh → bfree_emb.npy + logits.csv
+      │  (download store)
+[VM rẻ / local] Perception+Grounding qua API (có resume) → grounding store
+      │
+[VM rẻ / local] Critic+Explainer (pure CPU, replay) → verdicts.csv + reports
+```
+- Phần GPU tách rời, chạy 1 lần trên Kaggle.
+- Phần API + Critic chạy trên VM luôn-bật (Mac tắt được). Có resume nên ngắt/mở lại không mất.
+
+### Mode B — SERVICE (always-on, ảnh mới liên tục)
+- Tất cả backend **live**: `LiveBFree(forward_fn)` (cần GPU host) + `OpenRouterVLM` + Calibrator/Retriever.
+- `Pipeline.run(image)` mỗi request. Blocker duy nhất = phải có GPU host cho B-Free.
+
+## 3. Wire pipeline (code thật trong repo)
+
+```python
+from PIL import Image
+from core.pipeline import Pipeline
+from core.vlm_client import OpenRouterVLM, GROUND_MODEL, PERCEPTION_MODEL
+from detector.bfree import PrecomputedBFree, LiveBFree
+from detector.calibration import Calibrator
+from detector.retrieval import Retriever
+from neuro_symbolic import LiveGrounder
+from perception import LivePerceiver
+# prompts đã khoá:
+from experiments.pilot_diagnostic.vlm.openrouter_vlm_grounding_test import SYS_E, PROMPT_E
+
+# --- channels ---
+calibrator = Calibrator.load("detector/calibrator.json")
+retriever  = Retriever.load("detector/retrieval_bank.npz")
+
+# B-Free: Mode A dùng replay store; Mode B dùng LiveBFree(forward_fn-trên-GPU)
+bfree = PrecomputedBFree.load(oof_csv=..., emb_npy=..., keys_csv=...)   # Mode A
+# bfree = LiveBFree(my_gpu_forward)                                     # Mode B
+
+# LOCATE-half: GDINO (deterministic, co-locate B-Free GPU) — drop-in perceiver
+from neuro_symbolic import GDinoLocator, build_transformers_gdino, CropVoteGrounder
+detect_fn = build_transformers_gdino(device="cuda")      # GPU host
+locator   = GDinoLocator(detect_fn)
+# (hoặc giữ perception-VLM: LivePerceiver(OpenRouterVLM(PERCEPTION_MODEL), SYS_PERC, PROMPT_PERC))
+
+# EXAMINE-half: partner LTE crop+vote (235B, reasoning OFF, validated 0/60; A3B đã loại)
+ground_chat = OpenRouterVLM(model=GROUND_MODEL, max_tokens=2000, reasoning=False)
+grounder = CropVoteGrounder(ground_chat, system=SYS_E, prompt=PROMPT_E, k=3, holistic=True)
+
+pipe = Pipeline(bfree, calibrator, retriever, grounder, perceiver=locator)
+
+res = pipe.run(Image.open("img.jpg"))   # Mode B: truyền ảnh; Mode A: truyền stem
+print(res.verdict.verdict, res.verdict.regime)
+print(res.report)
+```
+
+⚠️ **Trên ảnh MỚI (production): KHÔNG truyền `exclude_stems`.** Ảnh mới không nằm trong bank nên không có self-match. `exclude_family/exclude_stems` chỉ dùng khi *đánh giá chính bộ labeled-subset* (leave-self-out).
+
+## 4. Phần bạn phải tự cung cấp (chưa nằm trong repo vì là GPU/Kaggle)
+1. **`forward_fn` của B-Free**: load checkpoint DINOv2-bias-free, transform ảnh → trả `(logit, embedding[3840])`. Code này đang ở notebook Kaggle — bọc lại thành 1 hàm rồi truyền vào `LiveBFree(forward_fn)`, hoặc chạy batch xuất store cho `PrecomputedBFree`.
+2. **Prompt Perception** (`SYS_PERC/PROMPT_PERC`): scene + flags(has_text/has_hands…) + loci. Lift từ runner perception đang dùng.
+
+(Grounding prompt `SYS_E/PROMPT_E` đã khoá trong repo.)
+
+## 5. Chạy liên tục + monitor (Mac tắt được)
+- **Host**: VM rẻ luôn-bật cho phần API+Critic (B-Free precompute Kaggle).
+- **Supervisor**: pm2 / systemd / Docker `restart: always` (auto-restart khi crash).
+- **Resume**: runner skip key đã xong → ngắt/mở lại không mất tiến độ.
+- **Monitor**:
+  - ⭐ **Slack** (token đã có trong `.env`): post tiến độ mỗi N ảnh + alert on-crash → xem trên điện thoại, zero infra.
+  - **healthchecks.io**: heartbeat — ngừng ping = nó báo "batch chết".
+  - (tùy chọn) **pm2.io**: dashboard web CPU/mem/log live.
+
+## 6. Chi phí
+- VLM-instruct $0.20/$0.88 per M tokens; ~$0.0006/ảnh → **100k ảnh ≈ $50–60**.
+- B-Free Kaggle = free (2×T4). VM nhỏ ≈ $5/tháng.
+- KHÔNG self-host 235B (470GB) → không phí GPU lớn.
+
+## 7. Caveat trung thực (đưa vào thesis)
+- Calibrator giả định prior 50/50 của reference; base-rate thực tế khác → Explainer đã in caveat Bayes.
+- Faithful = property của (model × prompt × guard × calibration). 235B-A22B-instruct là bản đã đo 0/60 hard-real; **A3B đã loại (16/60)**.
+- Paradigm scope = diffusion + AR (P3). GAN/masked/flow-matching ngoài scope → khai báo thẳng.

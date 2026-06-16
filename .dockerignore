@@ -1,0 +1,18 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+# heavy / out-of-scope (not needed in the image)
+*.pdf
+*.zip
+archive/
+unrelated/
+agents_method/
+experiments/
+planner/
+code_agent/
+docs/*
+!docs/DEPLOY.md
+!docs/architecture.drawio

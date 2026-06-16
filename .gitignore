@@ -25,3 +25,27 @@ agents_method/
 
 # Exception: keep .gitkeep
 !.gitkeep
+
+# ── Deploy architecture — TRACKED (override content-ignore above) ─────────────
+# live modules + tests
+!core/*.py
+!core/tests/*.py
+!critic/*.py
+!critic/tests/*.py
+!detector/*.py
+!detector/tests/*.py
+!detector/calibrator.json
+!neuro_symbolic/*.py
+!neuro_symbolic/tests/*.py
+!perception/*.py
+!perception/tests/*.py
+!explainer/*.py
+!explainer/tests/*.py
+# deploy docs (only these two from docs/)
+!docs/DEPLOY.md
+!docs/architecture.drawio
+# packaging
+!/README.md
+!requirements.txt
+# Dockerfile + .dockerignore have no ignored extension -> tracked as-is.
+# detector/retrieval_bank.npz is *.npz (not content-ignored) -> tracked as-is.

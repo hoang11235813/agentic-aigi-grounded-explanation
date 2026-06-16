@@ -1,0 +1,113 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="AIGI faithful-explanation architecture" id="rlE0kPuW9q67w0G9uCF4">
+    <mxGraphModel dx="1168" dy="763" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=center;verticalAlign=top;fontSize=10;" value="Detection ⊥ Explanation&#xa;B-Free decides the VERDICT;&#xa;the VLM only EXPLAINS." vertex="1">
+          <mxGeometry height="60" width="140" x="150" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=center;verticalAlign=top;fontSize=10;" value="Training-free: ALL nets FROZEN / off-the-shelf (B-Free, VLM, GDINO).&#xa;A labeled subset (post-hoc, no gradient) sets calib-A + k-NN-bank-B + Critic thresholds.&#xa;= training-free + labeled-calibration (NOT zero-shot-no-labels)." vertex="1">
+          <mxGeometry height="80" width="310" x="670" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1" value="Input image" vertex="1">
+          <mxGeometry height="40" width="180" x="450" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;align=center;verticalAlign=middle;fontSize=11;spacingLeft=8" value="&lt;div style=&quot;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Perception&lt;/b&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;  (Qwen3-VL-32B, frozen)&lt;/span&gt;&lt;/div&gt;scene · objects · INSPECT loci (hands / faces / text) · locus bbox&lt;br&gt;&lt;i&gt;LOCATE-half — routing only, no verdict — or GDINO locator (deterministic, 87% frontier recall)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="340" x="595" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=center;verticalAlign=middle;fontSize=11;spacingLeft=8" value="&lt;b&gt;B-Free detector&lt;/b&gt;  (DINOv2 bias-free, frozen, off-the-shelf)&lt;br&gt;→ scalar logit  +  3840-d embedding&lt;br&gt;&lt;i&gt;DETECTION backbone = verdict driver&lt;/i&gt;" vertex="1">
+          <mxGeometry height="75" width="320" x="220" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=10;spacingLeft=8" value="&lt;b&gt;① Calibration A&lt;/b&gt;  detector/calibration.py&#xa;logit → &lt;b&gt;cal_p&lt;/b&gt;  + reference-class %&#xa;isotonic, leak-free ECE ≈ .01" vertex="1">
+          <mxGeometry height="70" width="210" x="150" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=10;spacingLeft=8" value="&lt;b&gt;② Retrieval B&lt;/b&gt;  detector/retrieval.py&#xa;embedding → purity + tightness + &lt;b&gt;EXEMPLARS&lt;/b&gt;&#xa;artifact-driven (content-twin gap .788)" vertex="1">
+          <mxGeometry height="70" width="200" x="410" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=11;spacingLeft=8" value="&lt;b&gt;Grounding = locate-then-examine (LTE, partner)&lt;/b&gt;  (Qwen3-VL-235B, frozen)&#xa;EXAMINE: per-locus crop + holistic, K-sample &lt;b&gt;OR-vote&lt;/b&gt;&#xa;→ WHAT / WHERE / EVIDENCE + &lt;b&gt;vote_count&lt;/b&gt;&#xa;&lt;i&gt;EXPLANATION — faithful by restraint; vote_count → Critic confidence&lt;/i&gt;" vertex="1">
+          <mxGeometry height="75" width="250" x="640" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;align=center;verticalAlign=middle;fontSize=10;spacingLeft=8;dashed=1" value="&lt;b&gt;Escalation&lt;/b&gt; (agentic, conditional)&#xa;IF B-Free-fake ∧ grounding-NONE ∧ region&#xa;→ GDINO object-centric crop → re-ground zoomed&#xa;→ upgrade GLOBAL-THIN → LOCALIZED&#xa;&lt;i&gt;explanation-upgrade, NOT verdict-rescue&lt;/i&gt;" vertex="1">
+          <mxGeometry height="105" width="250" x="790" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;align=center;verticalAlign=middle;fontSize=11;spacingLeft=8;fontStyle=0" value="&lt;div style=&quot;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;CRITIC — symbolic governor&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;verdict { fake / real / &lt;/span&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;ABSTAIN&lt;/b&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt; }  +  per-regime explanation&lt;/span&gt;&lt;/div&gt;A∧B fusion · override · case-split · trace  —  NOT weighted-sum / Bayesian fusion&lt;br&gt;&lt;i&gt;also the agentic controller (decides escalation)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="90" width="420" x="300" y="495" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=11;spacingLeft=8" value="&lt;div style=&quot;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Explainer&lt;/b&gt;&lt;/div&gt;verdict + grounded evidence + reference-class % + exemplars" vertex="1">
+          <mxGeometry height="55" width="320" x="350" y="646.25" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1" value="Output: verdict + FAITHFUL explanation" vertex="1">
+          <mxGeometry height="40" width="280" x="370" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;fontSize=9;" value="A and B BOTH come from B-Free&#xa;→ NOT independent (A⊥B is FALSE):&#xa;a style-confound hits both.&#xa;Grounding (different model) = the&#xa;orthogonal cross-check." vertex="1">
+          <mxGeometry height="72.5" width="160" x="120" y="512" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;fontSize=9;" value="Regimes:&#xa;· LOCALIZED&#xa;· GLOBAL-THIN (A∧B)&#xa;· CONFIDENT-REAL&#xa;· ABSTAIN" vertex="1">
+          <mxGeometry height="70" width="110" x="720" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-16" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" target="wuvw3zQK0x2ErO4f5idA-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="150" />
+              <mxPoint x="765" y="150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-17" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="wuvw3zQK0x2ErO4f5idA-6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="150" />
+              <mxPoint x="380" y="150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-19" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" target="wuvw3zQK0x2ErO4f5idA-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-20" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" target="wuvw3zQK0x2ErO4f5idA-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-21" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=9;" target="wuvw3zQK0x2ErO4f5idA-11" value="cal_p">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-22" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=9;" target="wuvw3zQK0x2ErO4f5idA-11" value="purity / exemplars">
+          <mxGeometry relative="1" x="-0.5714" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-23" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=9;" target="wuvw3zQK0x2ErO4f5idA-11" value="fire / WHAT-WHERE">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="760" y="460" />
+              <mxPoint x="510" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-24" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=9;dashed=1;" target="wuvw3zQK0x2ErO4f5idA-10" value="escalate?">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-25" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=9;dashed=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="wuvw3zQK0x2ErO4f5idA-9" value="crop → re-ground">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-26" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=9;dashed=1;" target="wuvw3zQK0x2ErO4f5idA-11" value="upgrade explanation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-27" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" target="wuvw3zQK0x2ErO4f5idA-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-28" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" target="wuvw3zQK0x2ErO4f5idA-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wuvw3zQK0x2ErO4f5idA-31" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-5" style="endArrow=classic;html=1;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="wuvw3zQK0x2ErO4f5idA-9" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="680" y="440" as="sourcePoint" />
+            <mxPoint x="730" y="390" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

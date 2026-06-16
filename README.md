@@ -1,0 +1,45 @@
+# Multi-Agent VLM — AI-Generated-Image Detection & Faithful Reasoning
+
+Training-free pipeline: **B-Free** drives the verdict; a **symbolic Critic** governs;
+the VLM **grounding channel (locate-then-examine)** produces a *faithful* explanation.
+
+```
+Input ─┬─ B-Free ─┬─ Calibrator A (cal_p, ref-class)
+       │          └─ Retriever  B (purity, tightness, exemplars)
+       └─ Locate (GDINO / Perception) ─ Examine (CropVote LTE, 235B) ─ claims + vote_count
+   {A, B, grounding} ─ Critic (verdict + regime + explanation) ─┬─ escalation
+                                                                └─ Explainer ─ report
+```
+
+## Modules (live)
+| dir | role |
+|---|---|
+| `core/` | `interfaces.py` (contract), `pipeline.py` (orchestration), `vlm_client.py` |
+| `detector/` | `bfree.py` (logit+emb), `calibration.py` (A), `retrieval.py` (B) + artifacts |
+| `neuro_symbolic/` | `grounding.py` (LTE examine, crop+vote), `locate.py` (GDINO locate) |
+| `critic/` | `critic.py` (symbolic governor), `escalation.py` |
+| `perception/`, `explainer/` | scene/flags (optional), faithful report |
+
+Every channel has a **replay** backend (runs offline) and a **live** backend (API/GPU).
+
+## Run with Docker (rented GPU)
+```bash
+docker build -t aigi .
+docker run --gpus all -e OPENROUTER_API_KEY=$KEY \
+  -v hf_cache:/root/.cache/huggingface aigi          # default: pytest
+```
+
+## Run locally
+```bash
+pip install -r requirements.txt
+PYTHONPATH=. pytest -q core critic detector neuro_symbolic perception explainer
+```
+
+## What you must provide (the only GPU piece not in repo)
+`LiveBFree` needs a `forward_fn(image) -> (logit, embedding[3840])` — the DINOv2
+bias-free B-Free forward (run on GPU). Wrap your B-Free checkpoint and inject it:
+`bfree = LiveBFree(my_forward_fn)`. GDINO loads automatically via `transformers`.
+
+See **`docs/DEPLOY.md`** for full deploy modes, wiring, cost, and monitoring.
+
+> Secrets (`OPENROUTER_API_KEY`, etc.) are never committed — pass via env at runtime.

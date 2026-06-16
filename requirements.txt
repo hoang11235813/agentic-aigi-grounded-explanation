@@ -1,0 +1,9 @@
+# Inference deps (numpy-only channels + VLM client + GDINO/B-Free on GPU).
+# torch (CUDA) is provided by the Docker base image — do NOT pip-install it here
+# or it may overwrite the CUDA build with a CPU wheel. See Dockerfile.
+numpy==1.26.4
+pillow==11.3.0
+transformers==4.57.6
+scikit-learn==1.6.1
+scipy==1.13.1
+pytest==8.*
