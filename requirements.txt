@@ -6,4 +6,5 @@ pillow==11.3.0
 transformers==4.57.6
 scikit-learn==1.6.1
 scipy==1.13.1
+huggingface_hub>=0.23
 pytest==8.*

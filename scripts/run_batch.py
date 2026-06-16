@@ -1,0 +1,112 @@
+"""Batch deploy driver: run the pipeline over an image directory, with resume.
+
+Wires the LIVE pipeline: B-Free (your GPU forward_fn) + Calibrator A + Retriever B
++ grounding LTE (GDINO locate -> CropVote examine, 235B). Writes one CSV row per
+image; re-running skips images already in the CSV (turn the machine off any time).
+
+    OPENROUTER_API_KEY=... python scripts/run_batch.py \
+        --img-dir data/p3/TestSet \
+        --bfree-module my_bfree:forward_fn \
+        --out verdicts.csv
+
+--bfree-module M:F imports callable F from module M as the B-Free forward_fn
+(image -> (logit, embedding[3840])). The B-Free forward is the only piece not in
+this repo (run it on the same GPU as GDINO).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import importlib
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parent.parent))  # repo root
+
+from core.pipeline import Pipeline                       # noqa: E402
+from core.vlm_client import GROUND_MODEL, OpenRouterVLM  # noqa: E402
+from detector.bfree import LiveBFree                      # noqa: E402
+from detector.calibration import Calibrator              # noqa: E402
+from detector.retrieval import Retriever                 # noqa: E402
+from neuro_symbolic import (                              # noqa: E402
+    CropVoteGrounder,
+    GDinoLocator,
+    PROMPT_E,
+    SYS_E,
+    build_transformers_gdino,
+)
+from perception import ReplayPerceiver                    # noqa: E402
+
+ROOT = Path(__file__).parent.parent
+IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def load_forward(spec: str):
+    mod, _, fn = spec.partition(":")
+    if not fn:
+        raise SystemExit("--bfree-module must be 'module:function'")
+    return getattr(importlib.import_module(mod), fn)
+
+
+def done_stems(out_csv: Path) -> set[str]:
+    if not out_csv.exists():
+        return set()
+    return {r["file"] for r in csv.DictReader(open(out_csv))}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--img-dir", required=True)
+    ap.add_argument("--bfree-module", required=True, help="module:function -> forward_fn")
+    ap.add_argument("--out", default="verdicts.csv")
+    ap.add_argument("--ground-k", type=int, default=3)
+    ap.add_argument("--no-gdino", action="store_true", help="skip GDINO locate (holistic only)")
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args()
+
+    bfree = LiveBFree(load_forward(args.bfree_module))
+    calibrator = Calibrator.load(ROOT / "detector/calibrator.json")
+    retriever = Retriever.load(ROOT / "detector/retrieval_bank.npz")
+    grounder = CropVoteGrounder(OpenRouterVLM(GROUND_MODEL, reasoning=False),
+                                system=SYS_E, prompt=PROMPT_E, k=args.ground_k)
+    if args.no_gdino:
+        perceiver = ReplayPerceiver({})          # empty loci -> holistic grounding only
+    else:
+        perceiver = GDinoLocator(build_transformers_gdino(device=args.device))
+
+    pipe = Pipeline(bfree, calibrator, retriever, grounder, perceiver)
+
+    out_csv = Path(args.out)
+    done = done_stems(out_csv)
+    files = sorted(p for p in Path(args.img_dir).iterdir() if p.suffix.lower() in IMG_EXT)
+    if args.limit:
+        files = files[: args.limit]
+    todo = [f for f in files if f.name not in done]
+    print(f"{len(files)} images | {len(done)} done | {len(todo)} to run")
+
+    new_file = not out_csv.exists()
+    with open(out_csv, "a", newline="") as fh:
+        w = csv.writer(fh)
+        if new_file:
+            w.writerow(["file", "verdict", "regime", "confidence", "cal_p",
+                        "purity", "tightness", "explanation"])
+        for i, f in enumerate(todo, 1):
+            try:
+                img = Image.open(f).convert("RGB")
+                res = pipe.run(img)
+                v = res.verdict
+                w.writerow([f.name, v.verdict, v.regime, v.confidence,
+                            round(res.cal_p, 4), round(res.purity, 4),
+                            round(res.tightness, 4), v.explanation.replace("\n", " ")])
+                fh.flush()
+                print(f"  [{i}/{len(todo)}] {f.name}: {v.verdict}/{v.regime}")
+            except Exception as e:
+                print(f"  [{i}/{len(todo)}] {f.name}: ERROR {e}")
+    print(f"-> {out_csv}")
+
+
+if __name__ == "__main__":
+    main()
