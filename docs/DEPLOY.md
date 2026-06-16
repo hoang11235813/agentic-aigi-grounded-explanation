@@ -105,6 +105,40 @@ print(res.report)
 - B-Free Kaggle = free (2×T4). VM nhỏ ≈ $5/tháng.
 - KHÔNG self-host 235B (470GB) → không phí GPU lớn.
 
+## 6b. Evaluation faithfulness (lõi thesis) — `eval/` + `scripts/run_eval.py`
+
+Faithfulness ≠ accuracy. Accuracy = verdict đúng (cần nhãn). Faithfulness = lời giải
+thích **phản ánh đúng cơ sở** + quan sát **có thật**. 3 mặt đo được:
+
+| mặt | metric | cần GT? |
+|---|---|---|
+| verdict-calibration (A) | ECE trên labeled-holdout | có nhãn |
+| **real-side explanation** | **over-fire / FPR-on-reals** (mọi fire trên ảnh-thật = bịa) | chỉ nhãn-real → **FREE** |
+| fake-side explanation | grounded-precision (chấm tay per-fire) | audit mẫu |
+| Explainer ⊆ grounded | bảo đảm **by-construction** | — |
+
+Nguyên lý FREE: *fabricate-on-reals ⟹ untrustworthy-everywhere* → over-fire trên
+known-reals bắt faithfulness-break không cần annotate từng fire.
+
+**Hai chế độ:**
+- **PRE-DEPLOY** (số cho thesis): `run_eval.py --csv holdout_labelled.csv` → ECE +
+  over-fire + audit-queue (chấm tay → `--graded`). Chạy trên **labeled-holdout DISJOINT
+  với 2k bank**.
+- **DEPLOY-monitor** (không GT per-ảnh): `run_eval.py --canary --csv canary_reals.csv`
+  trên **real-canary cố định**; over-fire vượt baseline+tol → exit≠0 → alert (Slack/pm2).
+  + theo dõi abstain-rate / regime-dist / over-dispersion / low-vote (FREE, drift).
+
+⚠️ Faithfulness **KHÔNG free-transfer** = property của (model×prompt×guard×calibration)
+trên **phân phối cụ thể** → phải re-measure canary trên phân phối deploy, KHÔNG giả định
+số P3 đúng nguyên.
+
+## 6c. Disjointness 2k-reference vs ảnh-deploy (chống leakage)
+- **2k** (calibrator A + bank B) = labeled-reference, "tiêu" làm cơ sở so sánh — KHÔNG phải đối tượng phân loại.
+- Ảnh deploy = ảnh **MỚI**, query VÀO bank 2k → **phải DISJOINT** với 2k, nếu không ảnh tự-match → purity-B thổi phồng = leakage. `run_eval.py` tự cảnh báo (`check_disjoint`).
+- `run_batch.py` production KHÔNG truyền `exclude_stems` (ảnh mới vốn ngoài bank). `exclude_*` chỉ để eval CHÍNH 2k (leave-self-out).
+- **P3 (Protocol-III) ≈ 100K** = ~10 generator × (5K COCO-real + 5K fake). 2K reference carve từ đây → deploy trên **≈98K còn lại, disjoint**. Cùng phân phối P3 → calibration/faithfulness transfer tốt (KHÔNG dính caveat cross-distribution của 6b); chỉ cần **per-family LOFO** để bank không leak biến-thể cùng-họ (Janus×N gộp 1 family).
+- (Caveat free-transfer ở 6b chỉ áp khi deploy phân phối KHÁC P3 — vd ảnh in-the-wild ngoài 10 generator này.)
+
 ## 7. Caveat trung thực (đưa vào thesis)
 - Calibrator giả định prior 50/50 của reference; base-rate thực tế khác → Explainer đã in caveat Bayes.
 - Faithful = property của (model × prompt × guard × calibration). 235B-A22B-instruct là bản đã đo 0/60 hard-real; **A3B đã loại (16/60)**.

@@ -41,6 +41,8 @@ agents_method/
 !perception/tests/*.py
 !explainer/*.py
 !explainer/tests/*.py
+!eval/*.py
+!eval/tests/*.py
 !scripts/*.py
 # deploy docs (only these two from docs/)
 !docs/DEPLOY.md
