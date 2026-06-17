@@ -37,9 +37,21 @@ PYTHONPATH=. pytest -q core critic detector neuro_symbolic perception explainer
 
 ## What you must provide (the only GPU piece not in repo)
 `LiveBFree` needs a `forward_fn(image) -> (logit, embedding[3840])` — the DINOv2
-bias-free B-Free forward (run on GPU). Wrap your B-Free checkpoint and inject it:
-`bfree = LiveBFree(my_forward_fn)`. GDINO loads automatically via `transformers`.
+bias-free B-Free forward. A **turnkey wrapper is committed**: `detector/bfree_forward.py`.
+You only supply the model (large, not committed):
 
+```bash
+git clone https://github.com/grip-unina/B-Free            # repo code
+# download BFREE_dino2reg4 weights (config.yaml + model_epoch_best.pth)
+export BFREE_CODE=/path/to/B-Free/code                     # has networks/, utils/
+export BFREE_DIR=/path/to/BFREE_dino2reg4                  # has config.yaml + weights
+export BFREE_DEVICE=cuda                                   # optional (default: cuda if avail)
+
+python scripts/run_batch.py --img-dir <dir> --no-gdino \
+       --bfree-module detector.bfree_forward:forward_fn --out verdicts.csv
+```
+
+GDINO loads automatically via `transformers` (drop `--no-gdino` to enable locate).
 See **`docs/DEPLOY.md`** for full deploy modes, wiring, cost, and monitoring.
 
 > Secrets (`OPENROUTER_API_KEY`, etc.) are never committed — pass via env at runtime.

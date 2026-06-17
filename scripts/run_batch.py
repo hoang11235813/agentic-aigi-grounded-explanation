@@ -37,7 +37,7 @@ from neuro_symbolic import (                              # noqa: E402
     SYS_E,
     build_transformers_gdino,
 )
-from perception import ReplayPerceiver                    # noqa: E402
+from perception import HolisticPerceiver                  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -73,7 +73,7 @@ def main() -> None:
     grounder = CropVoteGrounder(OpenRouterVLM(GROUND_MODEL, reasoning=False),
                                 system=SYS_E, prompt=PROMPT_E, k=args.ground_k)
     if args.no_gdino:
-        perceiver = ReplayPerceiver({})          # empty loci -> holistic grounding only
+        perceiver = HolisticPerceiver()          # empty loci -> holistic grounding only
     else:
         perceiver = GDinoLocator(build_transformers_gdino(device=args.device))
 

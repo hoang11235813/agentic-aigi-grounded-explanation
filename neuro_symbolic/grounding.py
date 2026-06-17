@@ -26,11 +26,24 @@ IN_SCOPE_SLOTS = (
 DROPPED_SLOTS = ("unsupported_or_floating",)
 
 
+def _evidence(item: dict) -> str:
+    """Justification key varies per slot in the prompt: generic slots use 'why',
+    garbled_text uses 'why_garbled'. Match any 'why*' (and evidence/reason) so the
+    VLM's reason is never silently dropped from the claim."""
+    for k in ("why", "evidence", "reason"):
+        if item.get(k):
+            return str(item[k]).strip()
+    for k, v in item.items():
+        if k.startswith("why") and v:
+            return str(v).strip()
+    return ""
+
+
 def _item_to_claim(slot: str, item) -> GroundingClaim:
     if isinstance(item, dict):
         what = str(item.get("parts") or item.get("what") or "").strip()
         where = str(item.get("region") or item.get("where") or "").strip()
-        evidence = str(item.get("why") or item.get("evidence") or "").strip()
+        evidence = _evidence(item)
     else:
         what, where, evidence = str(item).strip(), "", ""
     return GroundingClaim(slot=slot, what=what, where=where, evidence=evidence,

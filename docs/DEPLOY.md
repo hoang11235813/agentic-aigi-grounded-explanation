@@ -85,9 +85,18 @@ print(res.report)
 
 ⚠️ **Trên ảnh MỚI (production): KHÔNG truyền `exclude_stems`.** Ảnh mới không nằm trong bank nên không có self-match. `exclude_family/exclude_stems` chỉ dùng khi *đánh giá chính bộ labeled-subset* (leave-self-out).
 
-## 4. Phần bạn phải tự cung cấp (chưa nằm trong repo vì là GPU/Kaggle)
-1. **`forward_fn` của B-Free**: load checkpoint DINOv2-bias-free, transform ảnh → trả `(logit, embedding[3840])`. Code này đang ở notebook Kaggle — bọc lại thành 1 hàm rồi truyền vào `LiveBFree(forward_fn)`, hoặc chạy batch xuất store cho `PrecomputedBFree`.
-2. **Prompt Perception** (`SYS_PERC/PROMPT_PERC`): scene + flags(has_text/has_hands…) + loci. Lift từ runner perception đang dùng.
+## 4. Phần bạn phải tự cung cấp (chưa nằm trong repo vì là model lớn)
+1. **B-Free model** (code + weights). **Wrapper đã committed**: `detector/bfree_forward.py` (turnkey, GPU/CPU, jpgNAT q90 đúng điều kiện bank). Chỉ cần cấp model qua env var:
+   ```bash
+   git clone https://github.com/grip-unina/B-Free        # repo code → networks/, utils/
+   # tải BFREE_dino2reg4: config.yaml + model_epoch_best.pth
+   export BFREE_CODE=/path/to/B-Free/code
+   export BFREE_DIR=/path/to/BFREE_dino2reg4
+   export BFREE_DEVICE=cuda                                # mặc định cuda nếu có
+   # rồi: --bfree-module detector.bfree_forward:forward_fn
+   ```
+   (Không cần tự viết forward_fn nữa; bản cũ ở Kaggle notebook chỉ để tham chiếu.)
+2. **Prompt Perception** (`SYS_PERC/PROMPT_PERC`): scene + flags(has_text/has_hands…) + loci. Lift từ runner perception đang dùng. *Hoặc bỏ qua:* chạy `--no-gdino` (holistic-only, `HolisticPerceiver`) — đã validate trong dry-run 100 ảnh, không cần perception/locator.
 
 (Grounding prompt `SYS_E/PROMPT_E` đã khoá trong repo.)
 

@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram name="AIGI faithful-explanation architecture" id="rlE0kPuW9q67w0G9uCF4">
-    <mxGraphModel dx="1168" dy="763" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="983" dy="642" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -26,7 +26,7 @@
           <mxGeometry height="70" width="200" x="410" y="355" as="geometry" />
         </mxCell>
         <mxCell id="wuvw3zQK0x2ErO4f5idA-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=center;verticalAlign=middle;fontSize=11;spacingLeft=8" value="&lt;b&gt;Grounding = locate-then-examine (LTE, partner)&lt;/b&gt;  (Qwen3-VL-235B, frozen)&#xa;EXAMINE: per-locus crop + holistic, K-sample &lt;b&gt;OR-vote&lt;/b&gt;&#xa;→ WHAT / WHERE / EVIDENCE + &lt;b&gt;vote_count&lt;/b&gt;&#xa;&lt;i&gt;EXPLANATION — faithful by restraint; vote_count → Critic confidence&lt;/i&gt;" vertex="1">
-          <mxGeometry height="75" width="250" x="640" y="350" as="geometry" />
+          <mxGeometry height="100" width="250" x="640" y="340" as="geometry" />
         </mxCell>
         <mxCell id="wuvw3zQK0x2ErO4f5idA-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;align=center;verticalAlign=middle;fontSize=10;spacingLeft=8;dashed=1" value="&lt;b&gt;Escalation&lt;/b&gt; (agentic, conditional)&#xa;IF B-Free-fake ∧ grounding-NONE ∧ region&#xa;→ GDINO object-centric crop → re-ground zoomed&#xa;→ upgrade GLOBAL-THIN → LOCALIZED&#xa;&lt;i&gt;explanation-upgrade, NOT verdict-rescue&lt;/i&gt;" vertex="1">
           <mxGeometry height="105" width="250" x="790" y="550" as="geometry" />
@@ -79,7 +79,7 @@
         <mxCell id="wuvw3zQK0x2ErO4f5idA-23" edge="1" parent="1" source="wuvw3zQK0x2ErO4f5idA-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=9;" target="wuvw3zQK0x2ErO4f5idA-11" value="fire / WHAT-WHERE">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="760" y="460" />
+              <mxPoint x="765" y="460" />
               <mxPoint x="510" y="460" />
             </Array>
           </mxGeometry>

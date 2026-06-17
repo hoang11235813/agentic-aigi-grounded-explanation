@@ -69,6 +69,16 @@ class ReplayPerceiver:
         return build_perception(self.store.get(stem, {}))
 
 
+class HolisticPerceiver:
+    """Live no-locator perceiver: returns empty loci so grounding runs on the FULL
+    image (holistic). Use when no GDINO/perception locator is wired. Takes an image
+    and ignores it — unlike ReplayPerceiver it does NOT key a store (a PIL image is
+    unhashable, so ReplayPerceiver({}) would crash on live image input)."""
+
+    def perceive(self, _image):
+        return build_perception({})
+
+
 class LivePerceiver:
     def __init__(self, chat_fn: Callable[..., str], system: str, prompt: str,
                  parse_fn: Optional[Callable[[str], dict]] = None):

@@ -2,7 +2,12 @@
 from __future__ import annotations
 
 from core.interfaces import PerceptionOutput
-from perception import LivePerceiver, ReplayPerceiver, build_perception
+from perception import (
+    HolisticPerceiver,
+    LivePerceiver,
+    ReplayPerceiver,
+    build_perception,
+)
 
 
 def test_build_defaults_safe_on_empty():
@@ -38,6 +43,17 @@ def test_replay_perceiver():
 def test_replay_missing_stem_safe():
     po, loci = ReplayPerceiver({}).perceive("nope")
     assert po.flags.has_text is False
+
+
+def test_holistic_perceiver_accepts_unhashable_image():
+    """run_batch holistic path: must take a live (unhashable) image w/o crashing
+    and return empty loci -> grounding runs full-image."""
+    class FakeImage:  # unhashable, like PIL.Image
+        __hash__ = None
+
+    po, loci = HolisticPerceiver().perceive(FakeImage())
+    assert isinstance(po, PerceptionOutput)
+    assert loci == [] and po.flags.has_text is False
 
 
 def test_live_perceiver_parses_chat_json():
