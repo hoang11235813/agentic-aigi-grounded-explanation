@@ -44,9 +44,10 @@ agents_method/
 !eval/*.py
 !eval/tests/*.py
 !scripts/*.py
-# deploy docs (only these two from docs/)
+# deploy docs (only these from docs/)
 !docs/DEPLOY.md
 !docs/architecture.drawio
+!docs/architecture.md
 # packaging
 !/README.md
 !requirements.txt

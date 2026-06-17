@@ -8,3 +8,6 @@ scikit-learn==1.6.1
 scipy==1.13.1
 huggingface_hub>=0.23
 pytest==8.*
+# B-Free upstream net (detector/bfree_forward.py -> timm.create_model). torchvision
+# ships with the CUDA base image; PyYAML comes transitively via transformers.
+timm>=1.0.12
