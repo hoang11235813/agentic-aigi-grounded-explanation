@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import csv
 import importlib
+import random
 import sys
 import threading
 import time
@@ -68,6 +69,9 @@ def main() -> None:
     ap.add_argument("--no-gdino", action="store_true", help="skip GDINO locate (holistic only)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=0,
+                    help="if >0, shuffle (seeded) BEFORE --limit -> unbiased random "
+                         "subset. Deterministic + resume-safe (same seed = same order).")
     ap.add_argument("--workers", type=int, default=1,
                     help="concurrent grounding API calls (I/O-bound). B-Free is "
                          "serialized internally; ~16-20 is a good 12GB/rate-limit fit.")
@@ -94,6 +98,8 @@ def main() -> None:
     # collide in the resume set / CSV.
     files = sorted(p for p in img_dir.rglob("*") if p.suffix.lower() in IMG_EXT)
     rels = {f: str(f.relative_to(img_dir)) for f in files}
+    if args.seed:                                  # seeded shuffle BEFORE limit -> unbiased
+        random.Random(args.seed).shuffle(files)    # deterministic: same seed = same subset
     if args.limit:
         files = files[: args.limit]
     todo = [f for f in files if rels[f] not in done]
