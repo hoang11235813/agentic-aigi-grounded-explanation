@@ -81,10 +81,16 @@ def main() -> None:
 
     out_csv = Path(args.out)
     done = done_stems(out_csv)
-    files = sorted(p for p in Path(args.img_dir).iterdir() if p.suffix.lower() in IMG_EXT)
+    img_dir = Path(args.img_dir)
+    # recurse: P3 is nested TestSet/{generator}/{0_real|1_fake}/*.png — flat iterdir
+    # would only see the generator dirs. Key by RELATIVE path so same-named images in
+    # different generators (e.g. FLUX/1_fake/100.png vs Infinity/1_fake/100.png) don't
+    # collide in the resume set / CSV.
+    files = sorted(p for p in img_dir.rglob("*") if p.suffix.lower() in IMG_EXT)
+    rels = {f: str(f.relative_to(img_dir)) for f in files}
     if args.limit:
         files = files[: args.limit]
-    todo = [f for f in files if f.name not in done]
+    todo = [f for f in files if rels[f] not in done]
     print(f"{len(files)} images | {len(done)} done | {len(todo)} to run")
 
     new_file = not out_csv.exists()
@@ -94,17 +100,18 @@ def main() -> None:
             w.writerow(["file", "verdict", "regime", "confidence", "cal_p",
                         "purity", "tightness", "explanation"])
         for i, f in enumerate(todo, 1):
+            key = rels[f]
             try:
                 img = Image.open(f).convert("RGB")
                 res = pipe.run(img)
                 v = res.verdict
-                w.writerow([f.name, v.verdict, v.regime, v.confidence,
+                w.writerow([key, v.verdict, v.regime, v.confidence,
                             round(res.cal_p, 4), round(res.purity, 4),
                             round(res.tightness, 4), v.explanation.replace("\n", " ")])
                 fh.flush()
-                print(f"  [{i}/{len(todo)}] {f.name}: {v.verdict}/{v.regime}")
+                print(f"  [{i}/{len(todo)}] {key}: {v.verdict}/{v.regime}")
             except Exception as e:
-                print(f"  [{i}/{len(todo)}] {f.name}: ERROR {e}")
+                print(f"  [{i}/{len(todo)}] {key}: ERROR {e}")
     print(f"-> {out_csv}")
 
 
