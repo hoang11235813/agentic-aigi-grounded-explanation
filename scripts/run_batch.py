@@ -76,8 +76,8 @@ def main() -> None:
     bfree = LiveBFree(load_forward(args.bfree_module))
     calibrator = Calibrator.load(ROOT / "detector/calibrator.json")
     retriever = Retriever.load(ROOT / "detector/retrieval_bank.npz")
-    grounder = CropVoteGrounder(OpenRouterVLM(GROUND_MODEL, reasoning=False),
-                                system=SYS_E, prompt=PROMPT_E, k=args.ground_k)
+    vlm = OpenRouterVLM(GROUND_MODEL, reasoning=False)
+    grounder = CropVoteGrounder(vlm, system=SYS_E, prompt=PROMPT_E, k=args.ground_k)
     if args.no_gdino:
         perceiver = HolisticPerceiver()          # empty loci -> holistic grounding only
     else:
@@ -137,7 +137,8 @@ def main() -> None:
                 if row is not None:
                     w.writerow(row)
                     fh.flush()
-                print(f"  [{counter['n']}/{n}] {key}: {msg}{_eta(counter['n'])}")
+                otok = vlm.usage["completion"] // max(1, counter["n"])  # out-tok/img
+                print(f"  [{counter['n']}/{n}] {key}: {msg}{_eta(counter['n'])} | {otok} out-tok/img")
 
         if args.workers <= 1:
             for f in todo:
@@ -146,7 +147,12 @@ def main() -> None:
             # B-Free serializes (internal lock); grounding API overlaps across workers
             with ThreadPoolExecutor(max_workers=args.workers) as ex:
                 list(ex.map(handle, todo))
+    u = vlm.usage
+    done_n = max(1, counter["n"])
     print(f"-> {out_csv}")
+    print(f"TOKENS: {u['calls']} grounding calls | prompt {u['prompt']:,} | "
+          f"completion {u['completion']:,} | total {u['total']:,} "
+          f"(~{u['total'] // done_n} tok/img, {u['completion'] // done_n} out/img)")
 
 
 if __name__ == "__main__":

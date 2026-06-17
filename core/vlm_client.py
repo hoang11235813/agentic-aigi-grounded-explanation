@@ -16,6 +16,7 @@ import base64
 import io
 import json
 import os
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -53,6 +54,9 @@ class OpenRouterVLM:
         self.reasoning = reasoning
         self.sleep_sec = sleep_sec
         self.retries = retries
+        # cumulative token usage across all calls (thread-safe for --workers)
+        self.usage = {"prompt": 0, "completion": 0, "total": 0, "calls": 0}
+        self._usage_lock = threading.Lock()
 
     def __call__(self, image, system: str, user: str) -> str:
         key = os.environ.get("OPENROUTER_API_KEY")
@@ -83,6 +87,12 @@ class OpenRouterVLM:
             try:
                 with urllib.request.urlopen(req, timeout=180) as r:
                     resp = json.loads(r.read())
+                u = resp.get("usage") or {}
+                with self._usage_lock:
+                    self.usage["prompt"] += int(u.get("prompt_tokens", 0) or 0)
+                    self.usage["completion"] += int(u.get("completion_tokens", 0) or 0)
+                    self.usage["total"] += int(u.get("total_tokens", 0) or 0)
+                    self.usage["calls"] += 1
                 time.sleep(self.sleep_sec)
                 return (resp["choices"][0]["message"].get("content") or "").strip()
             except Exception:
