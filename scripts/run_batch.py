@@ -19,6 +19,8 @@ import argparse
 import csv
 import importlib
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image
@@ -65,6 +67,9 @@ def main() -> None:
     ap.add_argument("--no-gdino", action="store_true", help="skip GDINO locate (holistic only)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=1,
+                    help="concurrent grounding API calls (I/O-bound). B-Free is "
+                         "serialized internally; ~16-20 is a good 12GB/rate-limit fit.")
     args = ap.parse_args()
 
     bfree = LiveBFree(load_forward(args.bfree_module))
@@ -94,24 +99,42 @@ def main() -> None:
     print(f"{len(files)} images | {len(done)} done | {len(todo)} to run")
 
     new_file = not out_csv.exists()
+    n = len(todo)
+    lock = threading.Lock()
+    counter = {"n": 0}
+
     with open(out_csv, "a", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         if new_file:
             w.writerow(["file", "verdict", "regime", "confidence", "cal_p",
                         "purity", "tightness", "explanation"])
-        for i, f in enumerate(todo, 1):
+            fh.flush()
+
+        def handle(f) -> None:
             key = rels[f]
             try:
-                img = Image.open(f).convert("RGB")
-                res = pipe.run(img)
+                res = pipe.run(Image.open(f).convert("RGB"))
                 v = res.verdict
-                w.writerow([key, v.verdict, v.regime, v.confidence,
-                            round(res.cal_p, 4), round(res.purity, 4),
-                            round(res.tightness, 4), v.explanation.replace("\n", " ")])
-                fh.flush()
-                print(f"  [{i}/{len(todo)}] {key}: {v.verdict}/{v.regime}")
-            except Exception as e:
-                print(f"  [{i}/{len(todo)}] {key}: ERROR {e}")
+                row = [key, v.verdict, v.regime, v.confidence,
+                       round(res.cal_p, 4), round(res.purity, 4),
+                       round(res.tightness, 4), v.explanation.replace("\n", " ")]
+                msg = f"{v.verdict}/{v.regime}"
+            except Exception as e:           # noqa: BLE001 (resume retries on re-run)
+                row, msg = None, f"ERROR {e}"
+            with lock:                       # serialize CSV write + counter + print
+                counter["n"] += 1
+                if row is not None:
+                    w.writerow(row)
+                    fh.flush()
+                print(f"  [{counter['n']}/{n}] {key}: {msg}")
+
+        if args.workers <= 1:
+            for f in todo:
+                handle(f)
+        else:
+            # B-Free serializes (internal lock); grounding API overlaps across workers
+            with ThreadPoolExecutor(max_workers=args.workers) as ex:
+                list(ex.map(handle, todo))
     print(f"-> {out_csv}")
 
 

@@ -21,6 +21,7 @@ from __future__ import annotations
 import io
 import os
 import sys
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,11 @@ _MODEL = None
 _TF = None
 _DEVICE = None
 _FEAT: dict = {}
+# the head pre-hook writes into the shared _FEAT dict, so concurrent forwards (e.g.
+# run_batch --workers) would race. Serialize model-load + forward+read under one lock;
+# the GPU forward is ~0.1-0.5s so this is not the bottleneck (grounding API is), and
+# grounding runs OUTSIDE this lock -> still overlaps across worker threads.
+_LOCK = threading.Lock()
 
 
 def _torch():
@@ -65,6 +71,15 @@ def _load() -> None:
     if _MODEL is not None:
         return
     torch = _torch()
+    # double-checked under lock so concurrent first-calls don't load twice
+    with _LOCK:
+        if _MODEL is not None:
+            return
+        _load_locked(torch)
+
+
+def _load_locked(torch) -> None:
+    global _MODEL, _TF, _DEVICE
     code, wdir = _resolve_paths()
     if str(code) not in sys.path:
         sys.path.insert(0, str(code))
@@ -96,9 +111,12 @@ def forward_fn(image: Image.Image):
     """image -> (float logit, np.ndarray[3840] float32). Higher logit = more fake."""
     torch = _torch()
     _load()
-    x = _TF(_equalize(image).convert("RGB")).unsqueeze(0).to(_DEVICE)
-    with torch.no_grad():
-        out = _MODEL(x)
-    logit = float(out.reshape(-1)[0].item())
-    emb = _FEAT["f"].squeeze(0).float().cpu().numpy().ravel().astype(np.float32)
+    x = _TF(_equalize(image).convert("RGB")).unsqueeze(0)  # CPU transform (no lock)
+    # forward + shared-hook read are atomic per call (the _FEAT hook is global)
+    with _LOCK:
+        xx = x.to(_DEVICE)
+        with torch.no_grad():
+            out = _MODEL(xx)
+        logit = float(out.reshape(-1)[0].item())
+        emb = _FEAT["f"].squeeze(0).float().cpu().numpy().ravel().astype(np.float32)
     return logit, emb
