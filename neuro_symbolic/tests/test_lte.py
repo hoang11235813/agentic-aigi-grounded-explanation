@@ -66,3 +66,27 @@ def test_gdino_locator_builds_flags_and_loci():
 def test_gdino_locator_empty_detection():
     po, loci = GDinoLocator(lambda img: []).perceive(FakeImage())
     assert loci == [] and not po.flags.has_text
+
+
+# constant chat_fn (order-independent -> thread-safe; chat_seq's shared counter is not)
+def _const(resp):
+    return lambda image, system, user: resp
+
+
+def test_parallel_matches_sequential():
+    # the per-image passes are independent, so max_workers>1 must yield the SAME
+    # OR-vote as the sequential path — only wall-time differs.
+    seq = CropVoteGrounder(_const(FIRE), "S", "P", k=3, holistic=True, max_workers=1)
+    par = CropVoteGrounder(_const(FIRE), "S", "P", k=3, holistic=True, max_workers=8)
+    cs, cp = seq.ground(FakeImage(), loci=None), par.ground(FakeImage(), loci=None)
+    assert len(cs) == len(cp) == 1
+    assert (cs[0].slot, cs[0].vote_count, cs[0].n_samples) == \
+           (cp[0].slot, cp[0].vote_count, cp[0].n_samples) == ("merged_or_fused", 3, 3)
+
+
+def test_parallel_holistic_plus_crops():
+    loc = Locus(type="bbox", bbox=(0.1, 0.1, 0.5, 0.5))
+    par = CropVoteGrounder(_const(FIRE), "S", "P", k=2, holistic=True, max_workers=4)
+    claims = par.ground(FakeImage(), loci=[loc])
+    # same pass-set as sequential: 2 holistic + 2 crop = 4
+    assert claims[0].n_samples == 4 and claims[0].vote_count == 4

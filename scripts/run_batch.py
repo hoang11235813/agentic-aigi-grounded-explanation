@@ -65,13 +65,20 @@ def main() -> None:
     ap.add_argument("--no-gdino", action="store_true", help="skip GDINO locate (holistic only)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=1,
+                    help="parallel grounding API calls per image (1 = sequential). "
+                         "The grounding 235B latency is the bottleneck, not the GPU; "
+                         "8 overlaps the per-image passes ~Nx with no quality change.")
     args = ap.parse_args()
 
     bfree = LiveBFree(load_forward(args.bfree_module))
     calibrator = Calibrator.load(ROOT / "detector/calibrator.json")
     retriever = Retriever.load(ROOT / "detector/retrieval_bank.npz")
-    grounder = CropVoteGrounder(OpenRouterVLM(GROUND_MODEL, reasoning=False),
-                                system=SYS_E, prompt=PROMPT_E, k=args.ground_k)
+    # when parallel, drop the inter-call sleep (concurrency self-paces the rate).
+    sleep_sec = 0.0 if args.workers > 1 else 2.0
+    grounder = CropVoteGrounder(OpenRouterVLM(GROUND_MODEL, reasoning=False, sleep_sec=sleep_sec),
+                                system=SYS_E, prompt=PROMPT_E, k=args.ground_k,
+                                max_workers=args.workers)
     if args.no_gdino:
         perceiver = HolisticPerceiver()          # empty loci -> holistic grounding only
     else:

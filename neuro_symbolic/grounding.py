@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Optional, Sequence
 
 from core.interfaces import GroundingClaim, Locus
@@ -158,24 +159,47 @@ class CropVoteGrounder:
     confidence signal handed to the Critic (3/3 = signal, swing = noise — NOT a
     union-verdict). A holistic full-image pass is always included so global/structure
     defects (which the crop-locator may miss) are not lost.
+
+    The per-image passes (holistic×k + each locus×k) are INDEPENDENT VLM calls, so
+    with `max_workers>1` they run concurrently on a thread pool. This is pure I/O
+    overlap (the grounding API is the bottleneck, not the GPU); the pass SET and the
+    OR-vote are identical to the sequential path — only wall-time changes.
     """
 
     def __init__(self, chat_fn: Callable[..., str], system: str, prompt: str,
-                 k: int = 3, crop_pad: float = 0.08, holistic: bool = True):
+                 k: int = 3, crop_pad: float = 0.08, holistic: bool = True,
+                 max_workers: int = 1):
         self.chat_fn = chat_fn
         self.system = system
         self.prompt = prompt
         self.k = k
         self.crop_pad = crop_pad
         self.holistic = holistic
+        self.max_workers = max_workers
 
     def _ground_k(self, image) -> list[list[GroundingClaim]]:
         return [parse_raw(self.chat_fn(image, self.system, self.prompt)) for _ in range(self.k)]
 
-    def ground(self, image, loci: Optional[Sequence[Locus]] = None) -> list[GroundingClaim]:
-        samples: list[list[GroundingClaim]] = []
+    def _pass_images(self, image, loci: Optional[Sequence[Locus]]) -> list:
+        """The full list of (possibly-cropped) images to ground: holistic×k + each
+        locus×k. Built once so sequential and parallel paths share an identical set."""
+        imgs: list = []
         if self.holistic or not loci:
-            samples.extend(self._ground_k(image))
+            imgs += [image] * self.k
         for locus in (loci or []):
-            samples.extend(self._ground_k(_crop(image, locus, self.crop_pad)))
-        return _vote_aggregate(samples) if samples else []
+            imgs += [_crop(image, locus, self.crop_pad)] * self.k
+        return imgs
+
+    def _one(self, image) -> list[GroundingClaim]:
+        return parse_raw(self.chat_fn(image, self.system, self.prompt))
+
+    def ground(self, image, loci: Optional[Sequence[Locus]] = None) -> list[GroundingClaim]:
+        imgs = self._pass_images(image, loci)
+        if not imgs:
+            return []
+        if self.max_workers and self.max_workers > 1 and len(imgs) > 1:
+            with ThreadPoolExecutor(max_workers=self.max_workers) as ex:
+                samples = list(ex.map(self._one, imgs))
+        else:
+            samples = [self._one(im) for im in imgs]
+        return _vote_aggregate(samples)
