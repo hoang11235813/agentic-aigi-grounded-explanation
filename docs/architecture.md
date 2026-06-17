@@ -57,6 +57,14 @@ Image → B-Free ─┤
 grounding 235B qua **API** (không nhét vừa GPU đơn); Calibrator/Retriever/Critic/
 Explainer chạy CPU (numpy/pure-python).
 
+**⭐ Locate là component PLUGGABLE — cấu hình mặc định = holistic.** Bước locate có 3
+lựa chọn cắm vào: GDINO / perception-VLM (32B) / **none = holistic** (grounding examine
+TOÀN ảnh, không crop). **Cấu hình triển khai + đánh giá mặc định = holistic** (đã
+validate: dry-run 100 + deploy-scale). Locate (GDINO/32B) = **enrichment optional** cho
+localization defect nhỏ, đánh giá RIÊNG dưới dạng ablation (§3.7, Ch4-locate) — KHÔNG
+nằm trong số faithfulness chính. Phần dưới mô tả LTE đầy đủ như thiết kế; số headline ở
+Ch4 đo trên holistic.
+
 ---
 
 ## 3.3 Hợp đồng dữ liệu chung — `core/interfaces.py`
@@ -141,22 +149,35 @@ orthogonal. Đây là lý do Critic không cộng dồn A,B như hai phiếu đ�
 
 Kênh giải thích **không gian** (visible-defect), đặt cạnh A/B. Hai nửa:
 
-- **Locate** (`neuro_symbolic/locate.py`): GDINO (`GDinoLocator`) hoặc perception cấp
-  các `loci` (vùng nghi ngờ: text/hand/face/structure).
-- **Examine** (`neuro_symbolic/grounding.py`, `CropVoteGrounder`): với mỗi locus →
-  crop, hỏi VLM 235B **K lần** (mặc định K=3) + một pass **holistic**; **OR-vote** hợp
-  nhất → mỗi slot có `vote_count` (3/3 = signal nhất quán; swing = nhiễu). `vote_count`
-  đưa vào Critic làm **tín hiệu confidence**, KHÔNG phải union-verdict.
+- **Locate** (`neuro_symbolic/locate.py`) — **PLUGGABLE, mặc định = none**: GDINO
+  (`GDinoLocator`) / perception-VLM (32B) / **none (holistic)** cấp các `loci` (vùng
+  nghi: text/hand/face/structure). Mặc định triển khai+eval = **none** → chỉ pass holistic.
+- **Examine** (`neuro_symbolic/grounding.py`, `CropVoteGrounder`): pass **holistic**
+  (toàn ảnh) **luôn chạy**, + với mỗi locus (nếu có locate) → crop, hỏi VLM 235B **K lần**
+  (mặc định K=3); **OR-vote** hợp nhất → mỗi slot có `vote_count` (3/3 = signal nhất
+  quán; swing = nhiễu). `vote_count` đưa vào Critic làm **tín hiệu confidence**, KHÔNG
+  phải union-verdict.
+
+**⭐ Cấu hình mặc định = HOLISTIC (locate=none).** Examine chỉ chạy pass toàn-ảnh, không
+crop — đã validate (dry-run 100, deploy). Bật locate (GDINO/32B) = **enrichment optional**
+cho defect nhỏ, đo RIÊNG (ablation Ch4): GDINO over-detect crowd (person/object≈49% loci,
+gate frontier ≤5 phủ 88%, NMS-containment −18%); cost crop ~6×; chưa validate live. Số
+faithfulness headline ở Ch4 đo trên holistic; locate là nhánh v2.
 
 **Scope = visible-defect, faithful-by-restraint.** Chỉ báo lỗi *nhìn thấy & trỏ được*;
 slot trong phạm vi (`IN_SCOPE_SLOTS`: garbled_text, merged_or_fused, impossible_anatomy,
 melted_or_smeared, …); slot rủi ro (`unsupported_or_floating`) bị **drop**.
 
-**Model grounding:** `qwen3-vl-235b-a22b-instruct` (đã validate 0/60 over-fire trên
-hard-real; A3B/32B bị loại vì over-fire cao). Reasoning OFF.
+**Model grounding:** `qwen3-vl-235b-a22b-instruct` (235B faithful vs A3B/32B over-fire
+cao → bị loại; 235B đạt 0/60 over-fire GT-hard-real với criterion non-word cũ). Reasoning OFF.
 
-[BỔ SUNG: criterion từng slot (đặc biệt garbled = glyph-malform, xem 3.12); ví dụ
-crop + vote.]
+**Garbled criterion = MALFORMED-GLYPH** (đổi từ "non-dictionary word"): chỉ fire khi
+glyph méo (warped/melted/broken strokes), meaning irrelevant. Lý do: "non-word" over-fire
+trên handle/signature/proper-noun/mirror real (ca deploy thật FLUX/0_real geohot → lật
+real thành fake). Đánh đổi: mất recall clean-glyph-gibberish (faithfulness>recall). Số
+0/60 ở trên là criterion CŨ; glyph-malform stricter, cần re-validate (xem 3.12).
+
+[BỔ SUNG: criterion từng slot; ví dụ crop + vote; bảng re-validate glyph-malform.]
 
 ---
 
