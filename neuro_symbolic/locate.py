@@ -55,10 +55,44 @@ class GDinoLocator:
         return po, loci
 
 
+def _containment(a: tuple, b: tuple) -> float:
+    """inter / min(area_a, area_b) — captures fragmentation/nesting (a box largely
+    inside another) which IoU misses: GDINO's 2 boxes for one bird overlap ~half
+    (IoU~0.46) but the smaller is ~fully inside the larger (containment~1.0)."""
+    ix0, iy0 = max(a[0], b[0]), max(a[1], b[1])
+    ix1, iy1 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, ix1 - ix0) * max(0.0, iy1 - iy0)
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    m = min(area_a, area_b)
+    return inter / m if m > 0 else 0.0
+
+
+def nms_per_label(scored: list, overlap_thr: float = 0.6) -> list:
+    """Greedy per-label dedup: GDINO returns near-duplicate / fragmented boxes for the
+    same object (one bird -> 2 'an animal' boxes). Merge same-label boxes whose
+    containment (inter/min-area) >= thr, keeping the highest-score one. Containment >
+    IoU here because fragments differ in extent. scored: [(label, locus, score)].
+    Returns [(label, locus)]."""
+    by_label: dict = {}
+    for d in scored:
+        by_label.setdefault(d[0], []).append(d)
+    out = []
+    for group in by_label.values():
+        group.sort(key=lambda d: d[2], reverse=True)
+        kept: list = []
+        for d in group:
+            if all(_containment(d[1].bbox, k[1].bbox) < overlap_thr for k in kept):
+                kept.append(d)
+        out.extend((d[0], d[1]) for d in kept)
+    return out
+
+
 def build_transformers_gdino(model_name: str = "IDEA-Research/grounding-dino-base",
                              query: str = DEFAULT_QUERY,
                              box_threshold: float = 0.25,
                              text_threshold: float = 0.20,
+                             overlap_thr: float = 0.6,
                              device: Optional[str] = None) -> DetectFn:
     """Lazily build a GDINO detect_fn (torch/transformers loaded here only).
 
@@ -88,12 +122,15 @@ def build_transformers_gdino(model_name: str = "IDEA-Research/grounding-dino-bas
                 out, inp["input_ids"], box_threshold=box_threshold,
                 text_threshold=text_threshold, target_sizes=[(H, W)])[0]
         labels = res.get("text_labels") or res.get("labels") or [""] * len(res["boxes"])
-        dets = []
-        for lbl, box in zip(labels, res["boxes"].tolist()):
+        scores = res["scores"].tolist() if "scores" in res else [1.0] * len(res["boxes"])
+        scored = []
+        for lbl, box, sc in zip(labels, res["boxes"].tolist(), scores):
             x0, y0, x1, y1 = box
-            dets.append((str(lbl), Locus(type="bbox",
-                         bbox=(x0 / W, y0 / H, x1 / W, y1 / H),
-                         image_size=(W, H), normalized=True)))
-        return dets
+            scored.append((str(lbl), Locus(type="bbox",
+                           bbox=(x0 / W, y0 / H, x1 / W, y1 / H),
+                           image_size=(W, H), normalized=True), float(sc)))
+        if overlap_thr < 1.0:
+            return nms_per_label(scored, overlap_thr)
+        return [(lbl, loc) for lbl, loc, _ in scored]
 
     return detect
