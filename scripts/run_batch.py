@@ -20,6 +20,7 @@ import csv
 import importlib
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -102,6 +103,16 @@ def main() -> None:
     n = len(todo)
     lock = threading.Lock()
     counter = {"n": 0}
+    t0 = time.time()
+
+    def _eta(done: int) -> str:
+        el = time.time() - t0
+        if done == 0 or el <= 0:
+            return ""
+        rate = done / el                      # imgs/s across all workers
+        rem = (n - done) / rate
+        speed = f"{rate:.1f} img/s" if rate >= 1 else f"{rate * 60:.1f} img/min"
+        return f" | {speed} | ETA {int(rem // 3600)}h{int(rem % 3600 // 60):02d}m"
 
     with open(out_csv, "a", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -126,7 +137,7 @@ def main() -> None:
                 if row is not None:
                     w.writerow(row)
                     fh.flush()
-                print(f"  [{counter['n']}/{n}] {key}: {msg}")
+                print(f"  [{counter['n']}/{n}] {key}: {msg}{_eta(counter['n'])}")
 
         if args.workers <= 1:
             for f in todo:
