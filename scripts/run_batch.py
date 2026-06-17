@@ -53,7 +53,7 @@ def load_forward(spec: str):
 def done_stems(out_csv: Path) -> set[str]:
     if not out_csv.exists():
         return set()
-    return {r["file"] for r in csv.DictReader(open(out_csv))}
+    return {r["file"] for r in csv.DictReader(open(out_csv, encoding="utf-8"))}
 
 
 def main() -> None:
@@ -88,7 +88,7 @@ def main() -> None:
     print(f"{len(files)} images | {len(done)} done | {len(todo)} to run")
 
     new_file = not out_csv.exists()
-    with open(out_csv, "a", newline="") as fh:
+    with open(out_csv, "a", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         if new_file:
             w.writerow(["file", "verdict", "regime", "confidence", "cal_p",

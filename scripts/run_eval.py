@@ -45,7 +45,7 @@ def _fired(row: dict) -> bool:
 
 
 def load_records(csv_path: Path):
-    rows = list(csv.DictReader(open(csv_path)))
+    rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
     recs, keys = [], []
     for r in rows:
         recs.append(EvalRecord(
@@ -98,7 +98,7 @@ def main() -> None:
 
     graded = None
     if args.graded:
-        graded = [r["grade"] for r in csv.DictReader(open(args.graded)) if r.get("grade")]
+        graded = [r["grade"] for r in csv.DictReader(open(args.graded, encoding="utf-8")) if r.get("grade")]
 
     rep = faithfulness_report(recs, graded=graded)
     Path(args.report).write_text(rep.render())
@@ -109,7 +109,7 @@ def main() -> None:
     # across generators — grounded-precision is generator-dependent.
     strata = None if args.no_stratify else [k.split("_")[0] for k in keys]
     q = build_audit_queue(recs, keys, max_n=args.max_audit, strata=strata)
-    with open(args.audit_out, "w", newline="") as f:
+    with open(args.audit_out, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["file", "grade"])
         for k in q:
             w.writerow([k, ""])
