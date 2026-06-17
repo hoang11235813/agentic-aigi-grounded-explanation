@@ -1,7 +1,11 @@
 """Locked grounding prompts (Arm-E) — single source of truth for the grounding
-channel. Faithful by restraint: visible-defect only, garbled-text = no-real-word
-criterion, melted = localized-only (not motion-blur/bokeh/global). Validated:
-235B over-fire 0/60 hard-real; A3B rejected 16/60.
+channel. Faithful by restraint: visible-defect only, garbled-text = MALFORMED-GLYPH
+criterion (not "non-dictionary word" — that over-fires on handles/signatures/proper-
+nouns/mirrored real text, e.g. 'geohot' on a phone), melted = localized-only (not
+motion-blur/bokeh/global). Prior non-word criterion: 235B over-fire 0/60 GT-hard-real,
+A3B rejected 16/60. Glyph-malform is STRICTER (drops handle/signature/mirror/pseudo-word
+fires) -> over-fire <= prior, but spot-validated (mirror->NONE, malformed-fake->fire);
+fuller real-side + fake-recall re-validation pending.
 
 Lifted verbatim from the experiments runner so the deployed pipeline carries its
 own prompt (experiments/ is not shipped).
@@ -14,13 +18,14 @@ SYS_E = (
     "whether the image is real, fake, edited, rendered, or AI-generated — out of "
     "scope. Report a problem ONLY if you can point to WHERE it is and say WHAT is "
     "physically wrong; never vague verdicts. An empty list means you found none. "
-    "For garbled_text: fire when the text is GIBBERISH — it does NOT form real words, "
-    "names, brands, or numbers in ANY language — whether because the glyph shapes are "
-    "malformed (warped/melted/incoherent strokes) OR the letters are cleanly rendered "
-    "but spell nonsense (e.g. 'Tol. Fot. FRACT'). Do NOT fire on legible real words, "
-    "brands, names, or numbers (any language, even short/stylized like 'OFF-WHITE' or "
-    "'1093'), nor on text you merely cannot read because it is too small/blurry/distant. "
-    "Describe what is wrong (malformed shapes and/or non-words). "
+    "For garbled_text: fire ONLY when the GLYPH SHAPES themselves are malformed — "
+    "warped, melted, broken, half-formed letters, or morphing/incoherent strokes (the "
+    "physical signature of failed text rendering). Meaning is IRRELEVANT: if the letters "
+    "are CLEANLY rendered, do NOT fire — real words, brands, numbers, names, handles, "
+    "signatures, logos, foreign scripts, stylized, or even reversed/mirrored text are NOT "
+    "garbled when the glyphs are well-formed (a cleanly-written non-dictionary word like a "
+    "username or signature is NOT garbled). Do NOT fire on text you merely cannot read "
+    "because it is too small/blurry/distant. Describe WHICH glyphs are malformed and where. "
     "For melted_or_smeared: fire ONLY on a LOCALIZED region where object structure "
     "dissolves/melts/smears so it loses coherent form (e.g. a face, hand, or object "
     "boundary becoming an incoherent blob). Do NOT fire on motion blur, long-exposure, "
@@ -52,7 +57,7 @@ PROMPT_E = (
     '    {"what": "<describe>", "region": "<where>"}\n'
     "  ],\n"
     '  "garbled_text": [\n'
-    '    {"region": "<where>", "why_garbled": "<gibberish: malformed glyph shapes AND/OR cleanly-rendered non-words. Empty list if it forms real words/brands/numbers (any language) or is merely small/blurry>"}\n'
+    '    {"region": "<where>", "why_garbled": "<which glyphs are MALFORMED: warped/melted/broken/half-formed/incoherent strokes. Empty list if letters are cleanly rendered (ANY meaning — words, names, brands, handles, signatures, foreign, stylized, even reversed/mirrored) or merely small/blurry>"}\n'
     "  ]\n"
     "}"
 )
