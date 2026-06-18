@@ -1,0 +1,4 @@
+file,verdict,regime,confidence,cal_p,purity,tightness,explanation
+1238.jpg,fake,GLOBAL-THIN,0.558,0.9652,0.9,0.5421,"No localizable defect. Holistic: cal_p=0.97 (ref-class 95% fake); artifact-space 90%/10 nearest fake (tightness sim=0.54=atypical(corroborate)), e.g. ['Infinity_1181', 'FLUX_fake_3232', 'Show-o_41']"
+3370.jpg,real,CONFIDENT-REAL,0.943,0.0286,0.0,0.7169,cal_p=0.03 (ref-class 97% real); artifact-space 100%/10 nearest real
+4189.jpg,real,CONFIDENT-REAL,1.0,0.0,0.0,0.7669,cal_p=0.00 (ref-class 100% real); artifact-space 100%/10 nearest real
