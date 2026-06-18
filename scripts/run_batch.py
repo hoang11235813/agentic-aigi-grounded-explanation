@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import csv
 import importlib
+import json
 import random
 import sys
 import threading
@@ -64,6 +65,13 @@ def bank_keys(bank_npz: Path) -> set[str]:
     """Prefixed stems in the retrieval bank (e.g. `FLUX_fake_0091`, `FLUX_1019`)."""
     import numpy as np
     return {str(s) for s in np.load(bank_npz, allow_pickle=False)["stems"]}
+
+
+def _claim_dict(c) -> dict:
+    """Serialize a surfaced GroundingClaim for the audit sidecar."""
+    return {"slot": c.slot, "what": c.what, "where": c.where,
+            "evidence": c.evidence, "confidence": c.confidence,
+            "vote_count": c.vote_count, "n_samples": c.n_samples}
 
 
 def _bank_key(path: Path) -> str:
@@ -154,7 +162,12 @@ def main() -> None:
         speed = f"{rate:.1f} img/s" if rate >= 1 else f"{rate * 60:.1f} img/min"
         return f" | {speed} | ETA {int(rem // 3600)}h{int(rem % 3600 // 60):02d}m"
 
-    with open(out_csv, "a", newline="", encoding="utf-8") as fh:
+    # raw surfaced claims sidecar (JSONL): one line per LOCALIZED fire so every
+    # grounded claim stays auditable — the CSV `explanation` only renders the first.
+    claims_path = out_csv.with_suffix(".claims.jsonl")
+
+    with open(out_csv, "a", newline="", encoding="utf-8") as fh, \
+            open(claims_path, "a", encoding="utf-8") as cf:
         w = csv.writer(fh)
         if new_file:
             w.writerow(["file", "verdict", "regime", "confidence", "cal_p",
@@ -163,12 +176,15 @@ def main() -> None:
 
         def handle(f) -> None:
             key = rels[f]
+            claims = None
             try:
                 res = pipe.run(Image.open(f).convert("RGB"))
                 v = res.verdict
                 row = [key, v.verdict, v.regime, v.confidence,
                        round(res.cal_p, 4), round(res.purity, 4),
                        round(res.tightness, 4), v.explanation.replace("\n", " ")]
+                if v.claims_used:
+                    claims = {"file": key, "claims": [_claim_dict(c) for c in v.claims_used]}
                 msg = f"{v.verdict}/{v.regime}"
             except Exception as e:           # noqa: BLE001 (resume retries on re-run)
                 row, msg = None, f"ERROR {e}"
@@ -177,6 +193,9 @@ def main() -> None:
                 if row is not None:
                     w.writerow(row)
                     fh.flush()
+                    if claims is not None:
+                        cf.write(json.dumps(claims, ensure_ascii=False) + "\n")
+                        cf.flush()
                 otok = vlm.usage["completion"] // max(1, counter["n"])  # out-tok/img
                 print(f"  [{counter['n']}/{n}] {key}: {msg}{_eta(counter['n'])} | {otok} out-tok/img")
 

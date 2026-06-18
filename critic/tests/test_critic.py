@@ -90,6 +90,22 @@ def test_fix6_evidence_bearing_fire_still_localized():
     assert v.verdict == "fake" and v.regime == "LOCALIZED"
 
 
+def test_fix8_highest_vote_claim_surfaces_first():
+    # grounder emits a weak (2/3) claim before a strong (3/3) one; the surfaced /
+    # first-rendered claim must be the most-corroborated, not grounder order.
+    weak = GroundingClaim(slot="merged_or_fused", what="leg", where="lower-right",
+                          evidence="leg blends with desk edge", confidence="high",
+                          vote_count=2, n_samples=3)
+    strong = GroundingClaim(slot="malformed_hands", what="hand", where="center",
+                            evidence="fingers fused", confidence="high",
+                            vote_count=3, n_samples=3)
+    v = decide(ChannelInput(cal_p=0.6, purity=0.5, tightness=0.8, fired=True,
+                            claims=[weak, strong]))          # weak first in grounder order
+    assert v.verdict == "fake" and v.regime == "LOCALIZED"
+    assert v.claims_used[0].vote_count == 3 and v.claims_used[0].what == "hand"
+    assert "hand" in v.explanation                            # strongest claim rendered
+
+
 def test_escalated_flag_propagates():
     v = decide(ChannelInput(cal_p=0.95, purity=0.9, tightness=0.8, fired=True,
                             claims=[claim()], escalated=True))

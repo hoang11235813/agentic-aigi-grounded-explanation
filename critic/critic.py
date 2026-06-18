@@ -73,12 +73,16 @@ def decide(ci: ChannelInput, cfg: CriticConfig = DEFAULT) -> CriticVerdict:
     cp, purity, tight = ci.cal_p, ci.purity, ci.tightness
     # high-trust LOCALIZED claims: confidence=high AND, if OR-voted (vote_count>0),
     # surviving the vote gate. Unvoted single-pass claims (vote_count==0) pass through.
-    high_claims = tuple(
-        c for c in ci.claims
-        if c.confidence == "high"
-        and (c.vote_count == 0 or c.vote_count >= cfg.min_votes)
-        and c.evidence.strip()                                          # FIX-6 no evidence -> not high-trust
-    )
+    # Ordered by vote_count desc (stable) so the SURFACED/first-rendered claim is the
+    # most-corroborated one, not whatever order grounding happened to emit (a low-vote
+    # claim rendering first while strong ones hid behind "[+N more]" was a real defect).
+    high_claims = tuple(sorted(
+        (c for c in ci.claims
+         if c.confidence == "high"
+         and (c.vote_count == 0 or c.vote_count >= cfg.min_votes)
+         and c.evidence.strip()),                                       # FIX-6 no evidence -> not high-trust
+        key=lambda c: c.vote_count, reverse=True,                       # FIX-8 strongest claim first
+    ))
 
     # ── VERDICT (B-Free-driven; grounding = corroborator) ──
     confident_real    = cp <= cfg.tau_real and purity <= cfg.real_knn   # FIX-1
