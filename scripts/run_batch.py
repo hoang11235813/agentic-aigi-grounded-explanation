@@ -60,6 +60,20 @@ def done_stems(out_csv: Path) -> set[str]:
     return {r["file"] for r in csv.DictReader(open(out_csv, encoding="utf-8"))}
 
 
+def bank_keys(bank_npz: Path) -> set[str]:
+    """Prefixed stems in the retrieval bank (e.g. `FLUX_fake_0091`, `FLUX_1019`)."""
+    import numpy as np
+    return {str(s) for s in np.load(bank_npz, allow_pickle=False)["stems"]}
+
+
+def _bank_key(path: Path) -> str:
+    """Absolute P3 path `.../{generator}/{class}/{name}.ext` -> `{generator}_{stem}`.
+
+    Derives the generator from the path layout (parent.parent) so it works whether
+    --img-dir is the TestSet root or a single {gen}/{class} cell dir."""
+    return f"{path.parent.parent.name}_{path.stem}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--img-dir", required=True)
@@ -75,6 +89,12 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=1,
                     help="concurrent grounding API calls (I/O-bound). B-Free is "
                          "serialized internally; ~16-20 is a good 12GB/rate-limit fit.")
+    ap.add_argument("--file-list", default="",
+                    help="run ONLY these images (newline-separated paths relative to "
+                         "--img-dir). Skips the rglob/seed/limit selection. For refills.")
+    ap.add_argument("--exclude-bank", default="",
+                    help="path to retrieval_bank.npz: skip any image whose "
+                         "{generator}_{stem} is in the bank (keeps eval disjoint, free).")
     args = ap.parse_args()
 
     bfree = LiveBFree(load_forward(args.bfree_module))
@@ -96,12 +116,26 @@ def main() -> None:
     # would only see the generator dirs. Key by RELATIVE path so same-named images in
     # different generators (e.g. FLUX/1_fake/100.png vs Infinity/1_fake/100.png) don't
     # collide in the resume set / CSV.
-    files = sorted(p for p in img_dir.rglob("*") if p.suffix.lower() in IMG_EXT)
-    rels = {f: str(f.relative_to(img_dir)) for f in files}
-    if args.seed:                                  # seeded shuffle BEFORE limit -> unbiased
-        random.Random(args.seed).shuffle(files)    # deterministic: same seed = same subset
-    if args.limit:
-        files = files[: args.limit]
+    if args.file_list:                             # targeted run (refill): exact set, no sampling
+        wanted = [ln.strip() for ln in Path(args.file_list).read_text().splitlines() if ln.strip()]
+        files = [img_dir / rel for rel in wanted]
+        missing = [f for f in files if not f.exists()]
+        if missing:
+            raise SystemExit(f"--file-list: {len(missing)} paths not found under {img_dir} "
+                             f"(e.g. {[str(m) for m in missing[:3]]})")
+        rels = {f: str(f.relative_to(img_dir)) for f in files}
+    else:
+        files = sorted(p for p in img_dir.rglob("*") if p.suffix.lower() in IMG_EXT)
+        rels = {f: str(f.relative_to(img_dir)) for f in files}
+        if args.exclude_bank:                      # keep eval disjoint from the k-NN bank (free)
+            bank = bank_keys(Path(args.exclude_bank))
+            n0 = len(files)
+            files = [f for f in files if _bank_key(f) not in bank]
+            print(f"--exclude-bank: dropped {n0 - len(files)} bank members ({len(files)} left)")
+        if args.seed:                              # seeded shuffle BEFORE limit -> unbiased
+            random.Random(args.seed).shuffle(files)  # deterministic: same seed = same subset
+        if args.limit:
+            files = files[: args.limit]
     todo = [f for f in files if rels[f] not in done]
     print(f"{len(files)} images | {len(done)} done | {len(todo)} to run")
 

@@ -59,15 +59,35 @@ def load_records(csv_path: Path):
     return recs, keys, rows
 
 
-def check_disjoint(keys, bank_npz: Path):
+def _bank_keys(rows: list[dict]) -> list[str]:
+    """Reconstruct each row's key in the bank's stem convention `{generator}_{stem}`.
+
+    The bank stores prefixed stems (e.g. `FLUX_fake_0091`, `FLUX_1019`) while a
+    run CSV's `file` column is a bare filename (`4783.jpg`). Comparing the bare
+    stem against the bank can NEVER match -> a silent false "disjoint". When the
+    CSV carries a `generator` column we rebuild the prefixed key so the overlap
+    check is real; otherwise we fall back to the bare stem (best effort).
+    """
+    keys = []
+    for r in rows:
+        stem = Path(r.get("file", "")).stem
+        gen = r.get("generator", "")
+        keys.append(f"{gen}_{stem}" if gen else stem)
+    return keys
+
+
+def check_disjoint(rows: list[dict], bank_npz: Path) -> int:
     d = np.load(bank_npz, allow_pickle=False)
     bank = {str(s) for s in d["stems"]}
-    overlap = [k for k in keys if Path(k).stem in bank or k in bank]
+    keys = _bank_keys(rows)
+    overlap = [k for k in keys if k in bank or Path(k).stem in bank]
     if overlap:
-        print(f"⚠️ LEAKAGE: {len(overlap)} eval images are IN the 2k bank "
-              f"(e.g. {overlap[:3]}). Make the eval set disjoint or expect inflated purity.")
+        print(f"⚠️ LEAKAGE: {len(overlap)}/{len(keys)} eval images are IN the "
+              f"{len(bank)} bank (e.g. {overlap[:3]}). k-NN purity/tightness for "
+              f"these rows is self-match-inflated — drop them or report disjoint-only.")
     else:
         print(f"✅ disjoint from bank ({len(keys)} eval vs {len(bank)} bank)")
+    return len(overlap)
 
 
 def main() -> None:
@@ -85,10 +105,10 @@ def main() -> None:
                     help="uniform sample instead of even-per-generator")
     args = ap.parse_args()
 
-    recs, keys, _ = load_records(Path(args.csv))
+    recs, keys, rows = load_records(Path(args.csv))
     bank = Path(args.bank_stems)
     if bank.exists():
-        check_disjoint(keys, bank)
+        check_disjoint(rows, bank)
 
     if args.canary:
         out = canary_check(recs, baseline_rate=args.baseline, tolerance=args.tol)
