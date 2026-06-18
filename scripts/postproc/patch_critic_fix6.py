@@ -22,13 +22,11 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from critic import ChannelInput, decide  # noqa: E402
 
-FIELDS = ["file", "verdict", "regime", "confidence",
-          "cal_p", "purity", "tightness", "explanation"]
 _EV = re.compile(r"Evidence:\s*(.*)$", re.S)
 
 
@@ -54,7 +52,9 @@ def _readjudicate(row: dict) -> dict:
 
 def patch_file(path: Path, dry_run: bool) -> tuple[int, int]:
     with open(path, encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+        reader = csv.DictReader(fh)
+        fields = reader.fieldnames                # preserve the file's own columns
+        rows = list(reader)
     if not rows:
         return 0, 0
     changed = 0
@@ -69,7 +69,7 @@ def patch_file(path: Path, dry_run: bool) -> tuple[int, int]:
             out.append(row)
     if changed and not dry_run:
         with open(path, "w", encoding="utf-8", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=FIELDS)
+            w = csv.DictWriter(fh, fieldnames=fields)
             w.writeheader()
             w.writerows(out)
     return len(rows), changed

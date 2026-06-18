@@ -44,6 +44,7 @@ agents_method/
 !eval/*.py
 !eval/tests/*.py
 !scripts/*.py
+!scripts/postproc/*.py
 # deploy docs (only these from docs/)
 !docs/DEPLOY.md
 !docs/architecture.drawio
