@@ -31,6 +31,9 @@ def test_unvoted_claim_still_passes():
 
 
 def test_custom_min_votes():
+    # cal_p=0.95 keeps the verdict fake via B-Free, isolating the vote-gate's
+    # effect on REGIME (a sub-min_votes claim is dropped from LOCALIZED).
     cfg = CriticConfig(min_votes=3)
-    v = decide(ChannelInput(0.6, 0.5, 0.8, fired=True, claims=[voted_claim(2)]), cfg)
+    v = decide(ChannelInput(0.95, 0.9, 0.8, fired=True, claims=[voted_claim(2)]), cfg)
     assert v.regime == "GLOBAL-THIN"  # 2 < 3
+    assert v.claims_used == ()

@@ -12,6 +12,11 @@ Design invariants (from the per-class audit, do not "simplify" away):
   FIX-3  surface per-CLAIM; object-name is low-trust (handled in GroundingClaim).
   FIX-4  grounding-NONE is NOT evidence-for-real -> abstain, never flip to real.
   FIX-5  confidence from cal_p + k-NN tightness, never from grounding.
+  FIX-6  an evidence-LESS fire is not trustworthy: a high-confidence claim with
+         an empty `evidence` string cannot make grounding_trusted (verdict) nor
+         LOCALIZED (regime). Validated on the 50k stratified run: drops 4/5
+         grounding-fabrications on reals, loses 0 fakes (the 25 empty-evidence
+         fake fires are all cal_p>=tau_fake -> already B-Free-decided upstream).
 
 A⊥B is FALSE (both derive from B-Free) -> this is governance, not independent
 fusion. Only grounding (a different model) is orthogonal.
@@ -70,12 +75,15 @@ def decide(ci: ChannelInput, cfg: CriticConfig = DEFAULT) -> CriticVerdict:
     # surviving the vote gate. Unvoted single-pass claims (vote_count==0) pass through.
     high_claims = tuple(
         c for c in ci.claims
-        if c.confidence == "high" and (c.vote_count == 0 or c.vote_count >= cfg.min_votes)
+        if c.confidence == "high"
+        and (c.vote_count == 0 or c.vote_count >= cfg.min_votes)
+        and c.evidence.strip()                                          # FIX-6 no evidence -> not high-trust
     )
 
     # ── VERDICT (B-Free-driven; grounding = corroborator) ──
     confident_real    = cp <= cfg.tau_real and purity <= cfg.real_knn   # FIX-1
-    grounding_trusted = ci.fired and not confident_real                 # FIX-1 suppress lone-fire
+    grounding_trusted = (ci.fired and not confident_real                # FIX-1 suppress lone-fire
+                         and bool(high_claims))                         # FIX-6 fire needs a grounded claim
 
     if confident_real:
         verdict = "real"

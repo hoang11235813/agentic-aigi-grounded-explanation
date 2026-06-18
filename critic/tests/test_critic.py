@@ -64,12 +64,30 @@ def test_fix5_confidence_damped_when_loose():
     assert loose.confidence < tight.confidence
 
 
-def test_low_conf_claim_not_localized():
-    # only low-confidence claims -> fire counts but no LOCALIZED claim surfaced
+def test_low_conf_only_fire_not_trusted():
+    # FIX-6: a fire with no high-confidence grounded claim is not a trustworthy
+    # fake signal -> abstain (uncertain band), never a lone grounding flip.
     v = decide(ChannelInput(cal_p=0.6, purity=0.5, tightness=0.8, fired=True,
                             claims=[claim(conf="low")]))
-    assert v.verdict == "fake" and v.regime == "GLOBAL-THIN"
+    assert v.verdict == "abstain" and v.regime == "ABSTAIN"
     assert v.claims_used == ()
+
+
+def test_fix6_empty_evidence_fire_not_trusted():
+    # high-confidence claim but EMPTY evidence -> not high-trust, fire suppressed.
+    bare = GroundingClaim(slot="garbled_text", what="umbrella", where="center",
+                          evidence="", confidence="high")
+    v = decide(ChannelInput(cal_p=0.30, purity=0.0, tightness=0.83, fired=True,
+                            claims=[bare]))
+    assert v.verdict == "abstain"          # was fake/LOCALIZED before the guard
+    assert v.claims_used == ()
+
+
+def test_fix6_evidence_bearing_fire_still_localized():
+    # the guard must not suppress a properly grounded claim.
+    v = decide(ChannelInput(cal_p=0.6, purity=0.5, tightness=0.8, fired=True,
+                            claims=[claim()]))  # claim() has evidence="fingers fused"
+    assert v.verdict == "fake" and v.regime == "LOCALIZED"
 
 
 def test_escalated_flag_propagates():
