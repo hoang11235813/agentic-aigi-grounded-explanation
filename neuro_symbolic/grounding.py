@@ -24,6 +24,10 @@ IN_SCOPE_SLOTS = (
     "malformed_hands", "melted_or_smeared", "garbled_text",
 )
 DROPPED_SLOTS = ("unsupported_or_floating",)
+# Text slot keeps the strict why_garbled requirement (FIX-6): "there is text" with
+# no described glyph-malformation is a non-finding. The other slots are
+# anatomy/structure, where the malformation IS the description (see FIX-10 below).
+TEXT_SLOTS = ("garbled_text",)
 
 
 def _evidence(item: dict) -> str:
@@ -39,6 +43,28 @@ def _evidence(item: dict) -> str:
     return ""
 
 
+# FIX-10: for a non-text anatomy/structure slot the defect description IS the
+# evidence and lives in `what` — the VLM frequently fills `parts`/`what` with the
+# full malformation ("fingers elongated, fused, misshapen"; "zebra with an extra,
+# curved neck-like appendage") and leaves `why` empty. Under FIX-6 (empty-evidence
+# guard) such a fire was demoted LOCALIZED->GLOBAL-THIN, silently dropping genuine
+# localizable defects (38 such rows on the 50k run; 22 were real defects, 16 bare
+# object-names). We promote `what` to evidence only when it NAMES an anomaly (the
+# defect/structure lexicon below). A bare object-name `what` ("right hand and
+# controller") has no anomaly cue -> stays evidence-less and correctly suppressed,
+# as do anthropomorphic non-defects ("human with feathered wings"). Validated on
+# those 38 real rows: 22 promote / 16 suppress, 0 wrong either way. The narrower
+# FIX-9 `_DEFECT_RE` is intentionally NOT reused (its cleanliness-denial validation
+# would shift); this lexicon is broader (extra/lacking/separated/floating/...).
+_ANOMALY_RE = re.compile(
+    r"\b(?:malform|misshapen|deform|distort|warp|broken|collaps|incoheren|"
+    r"garbled|jumbl|nonsens|scribbl|gibberish|smear|melt|stretch|elongat|"
+    r"extra|additional|duplicat|missing|lack|absent|separat|detach|split|"
+    r"float|disconnect|impossible|unnatural|anatom|appendage|protrud|fang|"
+    r"fuse|fusing|merg|hybrid|asymmetr|bulbous|dissolv)"
+    r"|without\b|instead of|replaced by|do(?:es)? not match|emerg", re.I)
+
+
 def _item_to_claim(slot: str, item) -> GroundingClaim:
     if isinstance(item, dict):
         what = str(item.get("parts") or item.get("what") or "").strip()
@@ -46,15 +72,48 @@ def _item_to_claim(slot: str, item) -> GroundingClaim:
         evidence = _evidence(item)
     else:
         what, where, evidence = str(item).strip(), "", ""
+    if not evidence and slot not in TEXT_SLOTS and _ANOMALY_RE.search(what):
+        evidence = what                                       # FIX-10
     return GroundingClaim(slot=slot, what=what, where=where, evidence=evidence,
                           confidence="high")
+
+
+# ── FIX-9: parser-drop explicit no-defect ──────────────────────────────────
+# A VLM asked for a defect slot sometimes fills it with a DENIAL ("the glyphs are
+# cleanly formed; no letters are warped, melted, or broken") instead of omitting
+# the slot. The old parser turned that into a high-confidence claim -> a LOCALIZED
+# fire on a non-defect (audit failure-mode (a), 23/31 of fake-LOCALIZED wrongs).
+# This is NOT the rejected FIX-7 negation regex: we drop a claim only when it
+# AFFIRMS cleanliness AND, after stripping negated defect-lists, asserts no
+# present defect. Validated on the 200-claim fake-LOCALIZED audit: drops 21/23
+# mode-(a) non-findings, 1/155 false-drop (a "cleanly formed but mirrored" twin
+# textually indistinguishable from a true garbled fire -> verdict unaffected, only
+# demotes LOCALIZED->GLOBAL-THIN since cal_p still drives the fake verdict).
+_NEG_RE = re.compile(r"\b(?:no|not|never|without|lacks?|lacking|n't)\b[^.;—]*", re.I)
+_DEFECT_RE = re.compile(
+    r"\b(?:malformed|warp|broken|fused|merg|distort|melt|incoheren|misshapen|"
+    r"half-formed|collaps|garbled|illegible|deformed|nonsensical|jumbled|"
+    r"scribble|gibberish|stretched|smeared|uneven|irregular)", re.I)
+_CLEAN_RE = re.compile(
+    r"cleanly (?:formed|rendered)|well-formed|structurally intact|"
+    r"each character is cleanly|are clean\b", re.I)
+
+
+def _is_no_defect(claim: GroundingClaim) -> bool:
+    """True iff the claim affirms the region is clean and, after removing negated
+    defect-lists, asserts no present defect -> a non-finding to drop (FIX-9)."""
+    text = f"{claim.what} {claim.evidence}"
+    if not _CLEAN_RE.search(text):
+        return False
+    return not _DEFECT_RE.search(_NEG_RE.sub(" ", text))
 
 
 def parse_arm_e(detail: dict) -> list[GroundingClaim]:
     """Arm-E slot-JSON ({slot: [items]}) -> restraint-filtered claims.
 
     Only IN_SCOPE_SLOTS reach output; dropped/unknown slots are ignored silently
-    (forward-compatible, same convention as code_agent)."""
+    (forward-compatible, same convention as code_agent). FIX-9 also drops in-scope
+    items that deny any defect (the VLM filled a defect slot with a non-finding)."""
     out: list[GroundingClaim] = []
     for slot in IN_SCOPE_SLOTS:
         items = detail.get(slot)
@@ -62,7 +121,7 @@ def parse_arm_e(detail: dict) -> list[GroundingClaim]:
             out.extend(_item_to_claim(slot, it) for it in items if it not in ([], "", None))
         elif items:  # bool True / non-empty scalar
             out.append(_item_to_claim(slot, items))
-    return out
+    return [c for c in out if not _is_no_defect(c)]            # FIX-9
 
 
 def parse_raw(raw: str) -> list[GroundingClaim]:
