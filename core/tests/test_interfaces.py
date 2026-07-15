@@ -110,7 +110,7 @@ class TestEvidence:
 
     def test_evidence_with_locus(self, bbox_locus):
         ev = Evidence(
-            source="neuro_symbolic",
+            source="grounding",
             source_detail="rule:hand_5fingers",
             type="rule_violation",
             claim="Six fingers detected on right hand.",
@@ -158,9 +158,9 @@ class TestEvidence:
             base_evidence.confidence = 0.9
 
     def test_evidence_default_dicts_independent(self):
-        ev1 = Evidence(source="neuro_symbolic", source_detail="x", type="observation",
+        ev1 = Evidence(source="grounding", source_detail="x", type="observation",
                        claim="a", polarity="neutral", confidence=0.5)
-        ev2 = Evidence(source="neuro_symbolic", source_detail="x", type="observation",
+        ev2 = Evidence(source="grounding", source_detail="x", type="observation",
                        claim="b", polarity="neutral", confidence=0.5)
         ev1.supporting["key"] = "val"
         assert "key" not in ev2.supporting
@@ -227,7 +227,7 @@ class TestAgentRequests:
         req = DetectorRequest(detectors=["UnivFD", "DIRE", "NPR"])
         assert len(req.detectors) == 3
 
-    def test_neuro_symbolic_request(self):
+    def test_grounding_request(self):
         c = ConceptToVerify(concept="hand_anatomy", locus_hint=None, expected="5 fingers")
         req = NeuroSymbolicRequest(
             concepts_to_verify=[c],

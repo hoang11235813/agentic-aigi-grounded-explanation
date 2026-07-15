@@ -1,7 +1,7 @@
 """Grounding channel tests — restraint filtering + replay/live adapters."""
 from __future__ import annotations
 
-from neuro_symbolic import (
+from grounding import (
     DROPPED_SLOTS,
     LiveGrounder,
     ReplayGrounder,

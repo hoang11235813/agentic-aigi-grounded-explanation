@@ -3,7 +3,7 @@
 > Tài liệu khung cho Chương 3 (Phương pháp / Kiến trúc đề xuất). Văn bản tiếng Việt,
 > thuật ngữ + tên module để tiếng Anh. Mỗi mục có nội dung lõi (đúng theo code đã
 > commit) + marker `[BỔ SUNG: …]` cho hình/số/prose cần viết thêm.
-> Tham chiếu code: `core/`, `detector/`, `neuro_symbolic/`, `critic/`, `explainer/`,
+> Tham chiếu code: `core/`, `detector/`, `grounding/`, `critic/`, `explainer/`,
 > `perception/`, `eval/`. Sơ đồ: `docs/architecture.drawio`. Triển khai: `docs/DEPLOY.md`,
 > `docs/vastai_deploy_guide.md`.
 
@@ -145,14 +145,14 @@ orthogonal. Đây là lý do Critic không cộng dồn A,B như hai phiếu đ�
 
 ---
 
-## 3.7 Grounding = LTE (locate-then-examine) — `neuro_symbolic/`
+## 3.7 Grounding = LTE (locate-then-examine) — `grounding/`
 
 Kênh giải thích **không gian** (visible-defect), đặt cạnh A/B. Hai nửa:
 
-- **Locate** (`neuro_symbolic/locate.py`) — **PLUGGABLE, mặc định = none**: GDINO
+- **Locate** (`grounding/locate.py`) — **PLUGGABLE, mặc định = none**: GDINO
   (`GDinoLocator`) / perception-VLM (32B) / **none (holistic)** cấp các `loci` (vùng
   nghi: text/hand/face/structure). Mặc định triển khai+eval = **none** → chỉ pass holistic.
-- **Examine** (`neuro_symbolic/grounding.py`, `CropVoteGrounder`): pass **holistic**
+- **Examine** (`grounding/grounding.py`, `CropVoteGrounder`): pass **holistic**
   (toàn ảnh) **luôn chạy**, + với mỗi locus (nếu có locate) → crop, hỏi VLM 235B **K lần**
   (mặc định K=3); **OR-vote** hợp nhất → mỗi slot có `vote_count` (3/3 = signal nhất
   quán; swing = nhiễu). `vote_count` đưa vào Critic làm **tín hiệu confidence**, KHÔNG

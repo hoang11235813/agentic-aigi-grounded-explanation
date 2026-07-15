@@ -1,7 +1,9 @@
-# Multi-Agent VLM — AI-Generated-Image Detection & Faithful Reasoning
+# Agentic AIGI — Training-Free Detection with Evidence-Grounded Explanation
 
-Training-free pipeline: **B-Free** drives the verdict; a **symbolic Critic** governs;
-the VLM **grounding channel (locate-then-examine)** produces a *faithful* explanation.
+Training-free pipeline: **B-Free** (off-the-shelf, frozen) drives the verdict; a
+**symbolic Critic** governs; the VLM **grounding channel (locate-then-examine)**
+produces a *faithful* explanation. The contribution is the explanation layer and its
+governance — not the detector.
 
 ```
 Input ─┬─ B-Free ─┬─ Calibrator A (cal_p, ref-class)
@@ -16,7 +18,7 @@ Input ─┬─ B-Free ─┬─ Calibrator A (cal_p, ref-class)
 |---|---|
 | `core/` | `interfaces.py` (contract), `pipeline.py` (orchestration), `vlm_client.py` |
 | `detector/` | `bfree.py` (logit+emb), `calibration.py` (A), `retrieval.py` (B) + artifacts |
-| `neuro_symbolic/` | `grounding.py` (LTE examine, crop+vote), `locate.py` (GDINO locate) |
+| `grounding/` | `grounding.py` (LTE examine, crop+vote), `locate.py` (GDINO locate) |
 | `critic/` | `critic.py` (symbolic governor), `escalation.py` |
 | `perception/`, `explainer/` | scene/flags (optional), faithful report |
 
@@ -32,7 +34,7 @@ docker run --gpus all -e OPENROUTER_API_KEY=$KEY \
 ## Run locally
 ```bash
 pip install -r requirements.txt
-PYTHONPATH=. pytest -q core critic detector neuro_symbolic perception explainer
+PYTHONPATH=. pytest -q core critic detector grounding perception explainer
 ```
 
 ## What you must provide (the only GPU piece not in repo)

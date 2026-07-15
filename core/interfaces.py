@@ -22,7 +22,7 @@ class Locus:
 
 @dataclass(frozen=True)
 class Evidence:
-    source:        Literal["perception", "neuro_symbolic", "detector", "code_agent"]
+    source:        Literal["perception", "grounding", "detector", "code_agent"]
     source_detail: str   # e.g. "qwen-vl", "univfd-v1", "rule:hand_5fingers"
     type:          Literal["observation", "detection_score", "rule_violation", "forensic_metric"]
     claim:         str   # natural language — Explainer uses this directly

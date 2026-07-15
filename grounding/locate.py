@@ -23,7 +23,7 @@ from core.interfaces import (
 
 # fixed query set covering the frontier types (+ catch-all for structure)
 DEFAULT_QUERY = "a hand. a human face. a person. text. an animal. an object."
-DetectFn = Callable[[object], list]  # image -> list[(label:str, Locus)]
+DetectFn = Callable[[object], list]  # image -> list[(label:str, Locus[, score:float])]
 
 
 def _flags_from_labels(labels: list[str]) -> PerceptionFlags:
@@ -37,15 +37,25 @@ def _flags_from_labels(labels: list[str]) -> PerceptionFlags:
 
 
 class GDinoLocator:
-    """Drop-in perceiver: .perceive(image) -> (PerceptionOutput, loci)."""
+    """Drop-in perceiver: .perceive(image) -> (PerceptionOutput, loci).
+
+    detect_fn may yield (label, locus) or (label, locus, score); when a score is
+    present it is stashed in `self.last_dets` as (label, score, bbox) so callers can
+    log GDINO confidence per box WITHOUT it leaking into the Locus contract — needed
+    to study whether defect-bearing boxes cluster in a confidence band (score = how
+    prototypical the object is, NOT whether it is anomalous)."""
 
     def __init__(self, detect_fn: DetectFn):
         self.detect_fn = detect_fn
+        self.last_dets: list = []   # [(label, score|None, bbox)] from the last perceive
 
     def perceive(self, image):
         dets = self.detect_fn(image)
-        labels = [str(lbl) for lbl, _ in dets]
-        loci = [loc for _, loc in dets]
+        labels = [str(d[0]) for d in dets]
+        loci = [d[1] for d in dets]
+        self.last_dets = [
+            (str(d[0]), (float(d[2]) if len(d) > 2 else None), d[1].bbox) for d in dets
+        ]
         po = PerceptionOutput(
             scene=SceneInfo(description="", objects=labels, people_count=0,
                             setting="", lighting="", time_of_day=""),
@@ -73,7 +83,7 @@ def nms_per_label(scored: list, overlap_thr: float = 0.6) -> list:
     same object (one bird -> 2 'an animal' boxes). Merge same-label boxes whose
     containment (inter/min-area) >= thr, keeping the highest-score one. Containment >
     IoU here because fragments differ in extent. scored: [(label, locus, score)].
-    Returns [(label, locus)]."""
+    Returns [(label, locus, score)] (score kept for confidence-band study)."""
     by_label: dict = {}
     for d in scored:
         by_label.setdefault(d[0], []).append(d)
@@ -84,7 +94,7 @@ def nms_per_label(scored: list, overlap_thr: float = 0.6) -> list:
         for d in group:
             if all(_containment(d[1].bbox, k[1].bbox) < overlap_thr for k in kept):
                 kept.append(d)
-        out.extend((d[0], d[1]) for d in kept)
+        out.extend((d[0], d[1], d[2]) for d in kept)
     return out
 
 
@@ -131,6 +141,6 @@ def build_transformers_gdino(model_name: str = "IDEA-Research/grounding-dino-bas
                            image_size=(W, H), normalized=True), float(sc)))
         if overlap_thr < 1.0:
             return nms_per_label(scored, overlap_thr)
-        return [(lbl, loc) for lbl, loc, _ in scored]
+        return scored   # [(label, locus, score)]
 
     return detect

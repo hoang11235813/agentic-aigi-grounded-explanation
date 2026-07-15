@@ -16,7 +16,7 @@
 
 ## 0b. Kênh grounding = locate-then-examine (LTE, partner)
 
-Grounding KHÔNG phải 1 pass full-image — nó là **LTE 2 nửa** (`neuro_symbolic/`):
+Grounding KHÔNG phải 1 pass full-image — nó là **LTE 2 nửa** (`grounding/`):
 - **LOCATE** (`GDinoLocator` / perception): ảnh → loci frontier. GDINO deterministic, GT-50 recall 87% (hand 5/5, text 5/5, face 2/2; structure 8/11 → holistic đỡ). = đòn-bẩy #1 (crop-availability).
 - **EXAMINE** (`CropVoteGrounder`): mỗi locus → crop → ground K lần + 1 pass holistic → **OR-vote** → claims + **`vote_count`**. `vote_count` = confidence-signal vào Critic (3/3=signal, swing=noise), **KHÔNG** union-verdict.
 - Critic gate LOCALIZED bằng `vote_count >= min_votes` (mặc định 2); `vote_count==0` = single-pass không bị phạt.
@@ -53,7 +53,7 @@ from core.vlm_client import OpenRouterVLM, GROUND_MODEL, PERCEPTION_MODEL
 from detector.bfree import PrecomputedBFree, LiveBFree
 from detector.calibration import Calibrator
 from detector.retrieval import Retriever
-from neuro_symbolic import LiveGrounder
+from grounding import LiveGrounder
 from perception import LivePerceiver
 # prompts đã khoá:
 from experiments.pilot_diagnostic.vlm.openrouter_vlm_grounding_test import SYS_E, PROMPT_E
@@ -67,7 +67,7 @@ bfree = PrecomputedBFree.load(oof_csv=..., emb_npy=..., keys_csv=...)   # Mode A
 # bfree = LiveBFree(my_gpu_forward)                                     # Mode B
 
 # LOCATE-half: GDINO (deterministic, co-locate B-Free GPU) — drop-in perceiver
-from neuro_symbolic import GDinoLocator, build_transformers_gdino, CropVoteGrounder
+from grounding import GDinoLocator, build_transformers_gdino, CropVoteGrounder
 detect_fn = build_transformers_gdino(device="cuda")      # GPU host
 locator   = GDinoLocator(detect_fn)
 # (hoặc giữ perception-VLM: LivePerceiver(OpenRouterVLM(PERCEPTION_MODEL), SYS_PERC, PROMPT_PERC))

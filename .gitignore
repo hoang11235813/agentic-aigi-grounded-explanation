@@ -35,8 +35,8 @@ agents_method/
 !detector/*.py
 !detector/tests/*.py
 !detector/calibrator.json
-!neuro_symbolic/*.py
-!neuro_symbolic/tests/*.py
+!grounding/*.py
+!grounding/tests/*.py
 !perception/*.py
 !perception/tests/*.py
 !explainer/*.py
@@ -46,9 +46,11 @@ agents_method/
 !scripts/*.py
 !scripts/postproc/*.py
 # deploy docs (only these from docs/)
+# LƯU Ý: un-ignore theo ĐƯỜNG DẪN CHÍNH XÁC -> dời file sang subfolder là nó rơi lại
+# vào diện bị ignore. Dời/đổi tên các file này thì phải sửa luật ở đây theo.
 !docs/DEPLOY.md
 !docs/architecture.drawio
-!docs/architecture.md
+!docs/thesis_components/architecture.md
 # packaging
 !/README.md
 !requirements.txt

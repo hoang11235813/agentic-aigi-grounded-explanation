@@ -15,7 +15,7 @@ from core.pipeline import Pipeline
 from detector.bfree import DEFAULT_OOF, PrecomputedBFree
 from detector.calibration import Calibrator
 from detector.retrieval import Retriever
-from neuro_symbolic import ReplayGrounder
+from grounding import ReplayGrounder
 from perception import ReplayPerceiver
 
 ART = Path(__file__).parent.parent.parent / "detector"

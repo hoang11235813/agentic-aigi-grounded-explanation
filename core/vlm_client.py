@@ -59,18 +59,26 @@ class OpenRouterVLM:
         self._usage_lock = threading.Lock()
 
     def __call__(self, image, system: str, user: str) -> str:
+        return self.call_images([image], system, user)
+
+    def call_images(self, images, system: str, user: str) -> str:
+        """Multi-image call: send images in order (e.g. [full, crop] for dual-input
+        grounding with PROMPT_E_CROP), then the text prompt. Single-image is the
+        len-1 case so __call__ stays unchanged for existing callers."""
         key = os.environ.get("OPENROUTER_API_KEY")
         if not key:
             raise RuntimeError("OPENROUTER_API_KEY not set in environment")
+        content = [
+            {"type": "image_url",
+             "image_url": {"url": f"data:image/jpeg;base64,{_b64(_as_image(im))}"}}
+            for im in images
+        ]
+        content.append({"type": "text", "text": user})
         payload = json.dumps({
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": [
-                    {"type": "image_url",
-                     "image_url": {"url": f"data:image/jpeg;base64,{_b64(_as_image(image))}"}},
-                    {"type": "text", "text": user},
-                ]},
+                {"role": "user", "content": content},
             ],
             "max_tokens": self.max_tokens,
             "temperature": 0,

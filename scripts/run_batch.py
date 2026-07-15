@@ -35,7 +35,7 @@ from core.vlm_client import GROUND_MODEL, OpenRouterVLM  # noqa: E402
 from detector.bfree import LiveBFree                      # noqa: E402
 from detector.calibration import Calibrator              # noqa: E402
 from detector.retrieval import Retriever                 # noqa: E402
-from neuro_symbolic import (                              # noqa: E402
+from grounding import (                              # noqa: E402
     CropVoteGrounder,
     GDinoLocator,
     PROMPT_E,

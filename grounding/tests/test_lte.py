@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from core.interfaces import Locus
-from neuro_symbolic import CropVoteGrounder, GDinoLocator
+from grounding import CropVoteGrounder, GDinoLocator
+from grounding.locate import nms_per_label
 
 
 class FakeImage:
@@ -66,3 +67,33 @@ def test_gdino_locator_builds_flags_and_loci():
 def test_gdino_locator_empty_detection():
     po, loci = GDinoLocator(lambda img: []).perceive(FakeImage())
     assert loci == [] and not po.flags.has_text
+
+
+def test_nms_per_label_keeps_score():
+    # two overlapping "hand" boxes (containment ~1) -> dedup keeps the higher score,
+    # and the kept tuple retains its score (label, locus, score).
+    big = Locus("bbox", bbox=(0.0, 0.0, 0.5, 0.5))
+    small = Locus("bbox", bbox=(0.1, 0.1, 0.3, 0.3))  # inside big
+    out = nms_per_label([("a hand", big, 0.7), ("a hand", small, 0.9)], overlap_thr=0.6)
+    assert len(out) == 1
+    assert out[0][0] == "a hand" and out[0][2] == 0.9 and len(out[0]) == 3
+
+
+def test_gdino_locator_surfaces_score_per_box():
+    def detect(image):
+        return [("a hand", Locus("bbox", bbox=(0.2, 0.3, 0.4, 0.5)), 0.81),
+                ("text", Locus("bbox", bbox=(0.0, 0.0, 0.2, 0.1)), 0.42)]
+    loc = GDinoLocator(detect)
+    po, loci = loc.perceive(FakeImage())
+    assert len(loci) == 2                       # locus list unchanged
+    assert loc.last_dets == [("a hand", 0.81, (0.2, 0.3, 0.4, 0.5)),
+                             ("text", 0.42, (0.0, 0.0, 0.2, 0.1))]
+
+
+def test_gdino_locator_score_optional_backward_compat():
+    # 2-tuple detect_fn (no score) still works; score logged as None.
+    def detect(image):
+        return [("a hand", Locus("bbox", bbox=(0.2, 0.3, 0.4, 0.5)))]
+    loc = GDinoLocator(detect)
+    _, loci = loc.perceive(FakeImage())
+    assert len(loci) == 1 and loc.last_dets == [("a hand", None, (0.2, 0.3, 0.4, 0.5))]
