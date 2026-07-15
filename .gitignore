@@ -23,6 +23,28 @@ agents_method/
 *.jpg
 *.jpeg
 
+# ── Bulk / binary artifacts ───────────────────────────────────────────────────
+# Không có đuôi nào dưới đây bị chặn trước 2026-07-16, nên `git add -A` sẽ nuốt
+# 267 file, đứng đầu là experiments/.../model_epoch_best.pth (330 MB). GitHub từ
+# chối cứng file >100 MB -> push fail giữa chừng và phải đi gỡ lịch sử. Chặn trước.
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.bin
+*.npy
+*.npz
+*.pdf
+*.pptx
+*.zip
+*.tar
+*.gz
+*.html
+*.jsonl
+*.log
+*.csv
+*.tex
+
 # Exception: keep .gitkeep
 !.gitkeep
 
@@ -55,4 +77,7 @@ agents_method/
 !/README.md
 !requirements.txt
 # Dockerfile + .dockerignore have no ignored extension -> tracked as-is.
-# detector/retrieval_bank.npz is *.npz (not content-ignored) -> tracked as-is.
+# deploy artifacts — cố ý track, ghi đè khối bulk/binary ở trên
+!detector/retrieval_bank.npz
+!detector/bank_manifest.csv
+!results/dryrun/*.csv
