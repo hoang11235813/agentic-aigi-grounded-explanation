@@ -17,4 +17,4 @@ ENV PYTHONPATH=/app
 #   docker run --gpus all -e OPENROUTER_API_KEY=$KEY -v hf_cache:/root/.cache/huggingface img
 
 # Default: run the test suite (replay spine; GDINO test pulls the model on GPU).
-CMD ["pytest", "-q", "core", "critic", "detector", "neuro_symbolic", "perception", "explainer"]
+CMD ["pytest", "-q", "core", "critic", "detector", "grounding", "perception", "explainer", "eval"]

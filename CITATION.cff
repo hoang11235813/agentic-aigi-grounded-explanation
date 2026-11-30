@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+type: software
+title: "Agentic AIGI: Training-Free AI-Generated Image Detection with Evidence-Grounded Explanations"
+authors:
+  - family-names: "Hoàng"
+    given-names: "Thái Hoàng"
+  - family-names: "Hồng"
+    given-names: "Đức Hoàng"
+repository-code: "https://github.com/hoang11235813/agentic-aigi-grounded-explanation"
+abstract: "Research code for an undergraduate thesis (2026), University of Science, VNU-HCM (HCMUS). Advisor: Dr. Ngô Minh Mẫn."

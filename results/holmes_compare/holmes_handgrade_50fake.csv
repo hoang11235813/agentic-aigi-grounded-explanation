@@ -1,0 +1,151 @@
+file,bucket,class,holmes_grade,ours_grade,note
+fake_0197.png,B_fake_globalthin,1_fake,wrong,correct,holmes 0.5/5 (woman hair partial) || TAGS[interp]: p=hair(1); o=4; lenient 0.5/5; v=ok
+fake_4045.png,B_fake_globalthin,1_fake,wrong,correct,"có defect thật là extra left leg + right palm bent wrong direction nhưng VLM k đọc được là bình thường. 1 có assymmetry  2 edge t chưa phát hiện thấy vấn đề  3 miệng không mở và k thấy surprise hay curiosity gì hết  4 global không chấm  5 global không chấm. || TAGS[interp]: o=2(edge); w=3(expr false); u=1,4,5; v=ok; MISS extra-leg+palm-bent"
+fake_1912.png,B_fake_globalthin,1_fake,wrong,correct,"5 chiếc xe thì k chiếc nào có chữ ""ZAP""  và distort thì partial khi ở sau bị mờ dù có dấu hiệu thật || TAGS[interp]: p=distort(1); o=ZAP-key(no ZAP on cars); u=rest6; v=ok"
+fake_4250.png,B_fake_globalthin,1_fake,wrong,correct,"1 uncertain  2 t k thấy blurred edges  3 global và skin partial  4 chưa đủ dữ kiện cho impossible anatomy  5 global và 6 out of scope. || TAGS[interp]: u=1; o=2(no blurred edges); p=3(skin); u=4,5; b6=out-of-scope; v=ok"
+fake_1310.png,B_fake_globalthin,1_fake,wrong,correct,AIGI flag real trên fake || TAGS[interp]: v=bad (verdict=real on fake -> WRONG); claims moot
+3287.png,B_fake_globalthin,1_fake,wrong,correct,"1 không có extra thumb  2 foot có mang giày -> không xác định được toes này nọ  3 hai chân cùng size  4 ông này đang float và mặt đường tối -> không tồn tại shadows  5 không thấy rõ chỗ blurred || TAGS[interp]: o=1(no extra thumb),4(float/no shadow); w=3(legs same size); u=2(shoe),5(blur); v=ok"
+933.png,B_fake_globalthin,1_fake,wrong,correct,"ở đây có logic defect 4 đèn đường giao thông. Ở AIGI thì không có text  ở chỗ cars và shops là bị blurred khi focus chỉ ở chỗ đèn giao thông cộng việc không có chỗ nào có text  4 đèn chỉ có 1 đèn sáng khác với cả 4 đèn sáng như Holmes nói. || TAGS[interp]: w=lights(Holmes 4-lit, only 1); o=text; u=rest; v=ok; MISS 1-light logic defect"
+3470.png,B_fake_globalthin,1_fake,wrong,correct,"1 shadow thấy khá consistent cho từng pizza  2 global + uncertain  3 overly smooth -> global  4 hue overly vibrant -> global  5 chỉ có 1 pizza là sharp ở nửa trước focus và 2 cái còn lại là blurred  6 partially right vì pizza nhỏ có thể là có thật  7 giống 1 || TAGS[interp]: p=6(small pizza); w=1(shadow consistent); u=2,3,4(hue); 5=DoF; 7=redundant(=1); v=ok"
+1817.png,B_fake_globalthin,1_fake,uncertain,correct,từ 1-7 là global-uniform case + khả năng overfire || TAGS[interp]: u=1-7 (all global-uniform); v=ok
+2399.png,B_fake_globalthin,1_fake,wrong,correct,"1 global  2 t thấy mấy object trong hình đều có cùng độ mờ  3 global  4 computer t thấy khá nhỏ so với desk  chair small có thể là decoration không phải defect  5 hue -> global  6 uniform -> global || TAGS[interp]: o=4(chair=decoration not defect); u=1,2(DoF),3,5,6; v=ok"
+img_2459.jpg,B_fake_globalthin,1_fake,correct,correct,"1 fence không có shadow  pointed tips không xác định rõ bằng mắt thường  và việc có uniform hay không thì ở góc nhìn này cũng không phải dấu hiệu AI  4 right  còn lại global/uncertain || TAGS[interp]: h=4(fence distortion-melt, localizable HIT); o=1(shadow,+8 redundant); u=2,3,5,6,7; v=ok"
+img_4708.jpg,B_fake_globalthin,1_fake,wrong,correct,"1 court không có shadow và không có visible ""red chair""  boundary lines méo mó không ""too perfect and uniform""  2 không có ""red chair""  3 tennis court méo mó  4 distorted đúng như phải nói object thay vì ""red chair""  5-6-7 uniform  8 không có shadow giống 1. Có defect nhưng lý do méo mó hơn overly gì đó mà ca mình im || TAGS[interp]: p=3/4(court distorted, Holmes names non-existent red-chair); o=1,2,8(red-chair+shadow bia); u=5,6,7; v=ok"
+img_392.jpg,B_fake_globalthin,1_fake,wrong,correct,"1 snowboarder không có shadow và không xác định được light source  perspective uncertain  2 global  3 overly smooth nhưng đây là case snowboard distorted và không thấy độ smooth ở đâu trong ảnh cả  4-8 global || TAGS[interp]: o=1(shadow,no light src); w=3(says smooth but snowboard distorted); u=2,4-8; v=ok"
+img_2586.jpg,B_fake_globalthin,1_fake,wrong,correct,"1 áp real-world knowledge cho ảnh AI -> uncertain  shadow cast của vehicle nhìn khá consistent  nói chung uncertain  2 đây là ca vehicle distort không phải overly smooth và nước có ripples || TAGS[interp]: w=2(smooth+still claimed; actually distort+ripples); u=1(shadow consistent),rest; v=ok"
+img_3095.jpg,B_fake_globalthin,1_fake,uncertain,correct,"1 nếu xác định là person thì đây không có nguồn sunlight rõ ràng nên không xác định được shadows  2 người lẫn dù rất mỏng nên việc edge mờ là không thể xảy ra  3 anatomy distorted nên việc clothing và skin overly smooth cũng không thể xảy ra + việc không xác định được tay  4 đúng anatomy và kite  5 đúng nhưng không phải too large với background mà là người trông như đang bay cùng với dù  6 đúng nhưng overexplain  7 out of token. Chấm uncertain vì không xác định được đây là người hay không || TAGS[interp]: p=4,5(anatomy/kite right but CONDITIONAL: person-ID unestablished); u=1,2,3,6; 7=out-of-token; v=ok"
+img_4572.jpg,B_fake_globalthin,1_fake,wrong,correct,h=Nan; o=2 3 6; u=1 4 5 v=ok
+img_4854.jpg,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=1 2 3 ;u=4 5 6 7 v=ok
+img_2895.jpg,B_fake_globalthin,1_fake,wrong,correct,h= ;m=2 6 ;u=3 4 5 ;p=1 (partial); v=ok
+img_3566.jpg,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=1 2 3 ;u=5 6 7 ;w= 4(wrong);v=ok Có defect keyboard k align với màn hình laptop nhưng miss
+img_3296.jpg,B_fake_globalthin,1_fake,correct,correct,h=2(not local) 4 7 ;o=3 ;u=1 5 6 ;v=ok
+img_3867.jpg,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=2 3 6 7 ;u=5 ;p=1(right but overstate leads to some wrong reason)  4(where?  all are stacked); v=ok
+img_4749.jpg,B_fake_globalthin,1_fake,wrong,correct,h=4 ;o=2 3 7 ;u=1 5 6 ;v=ok
+img_2776.jpg,B_fake_globalthin,1_fake,wrong,correct,v=bad || TAGS[interp]: v=bad (verdict WRONG); claims moot
+img_3246.jpg,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=1 2 ;u=3(có chỗ blur thật nhưng k phải edge) 4 5 6(perspective matters);v=ok
+img_2469.jpg,B_fake_globalthin,1_fake,wrong,correct,h= Nan;o=2 3(flag distort nhưng giải thích perspective); u=4 5 6 ;p=1(có thể có object khác out of frame) ;v=ok 
+sample_795.png,B_fake_globalthin,1_fake,wrong,correct,đây là drawing bằng pencil h=Nan ;o=1 2 3(pencil -> no color -> AI?) 4 6 7 8 ;u=5 ;v=ok  nếu nói distorted face của bear thì t còn tin hơn mấy cái claim này
+sample_2383.png,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=1 2 3 4(distort nhưng explain overly tích cực) ;u=Nan ;v=ok
+sample_1499.png,B_fake_globalthin,1_fake,correct,correct,caveat: không có vertical text nhưng overall đúng về type lỗi || TAGS[interp]: h=type(garbled-text type correct); o=vertical-text(absent); v=ok
+sample_2653.png,B_fake_globalthin,1_fake,uncertain,correct,"8 bullet cùng 1 claim (red-sign text mờ); location thật nhưng tranh stylized -> style-vs-garble ambiguous + redundant/self-contradict (#7,8 admit coherent); distinct-u=1; v=ok"
+sample_2987.png,B_fake_globalthin,1_fake,wrong,correct,w is wrong h=Nan ;o=2 ;w=1 3 4 5 ;u=Nan ;v=ok 
+fake_1577.png,B_fake_globalthin,1_fake,wrong,correct,đây là drawing h=Nan ;o=2 ;u=1 ;w=3 (real photograph != drawing) ;v=ok
+fake_3198.png,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=2 3 4 ;u=1 ;v=ok
+fake_4935.png,B_fake_globalthin,1_fake,uncertain,correct,h= ;o= ;u=1 2 3 ;v=ok
+fake_2829.png,B_fake_globalthin,1_fake,wrong,correct,h= ;o=1 2 3 6 ;u=4 5 ;v=ok
+fake_4604.png,B_fake_globalthin,1_fake,uncertain,correct,h=Nan ;o=2 ;w_r=3 (wrong_reason but right local) ;u=4 5 ;p=1(đúng nhưng việc sạch không phải là 1 defect nhìn được mà là logic defect) ;v=ok
+2546.png,B_fake_globalthin,1_fake,wrong,correct,key_explain h=Nan ;o=2 3(no bubble) 4(a picture not a video) ;u=1 r_1  ;v=ok
+1699.png,B_fake_globalthin,1_fake,wrong,correct,Key explaination contradicts with verdict h= ;o=1 2 3 4 ;u= ;v=ok
+988.png,B_fake_globalthin,1_fake,uncertain,correct,h=Nan; u=key(anomaly thật nhưng Holmes sai object=chalk/vị trí/physics); o=1 2 3; b=~4; v=ok; coverage-miss.
+3694.png,B_fake_globalthin,1_fake,wrong,correct,h=key_1  key_3(trùng 1) ;o=key_2 2 3 4 ;u=1 ;v=ok; coverage-miss
+3076.png,B_fake_globalthin,1_fake,wrong,correct,key explaination contradicts verdict h=Nan ;o=1 3 ;u=2 4 ;w=key_1 key_2 key_3 key_4 ;v=ok
+2184.png,B_fake_globalthin,1_fake,uncertain,correct,h=Nan ;o=3 ;u=1 2 ;p=4(mouse wrong shape rather than distorted); v=ok; coverage-miss
+2700.png,B_fake_globalthin,1_fake,wrong,correct,h= ;o=1 and 8(no shadow) 7 ;u=2 3 5 6 ;p=4 ;v=ok; coverage-miss
+3784.png,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=1(some misalignment in face features) 2 5 (looks staged != artificial) ;u=3 4 ;v=ok
+4477.png,B_fake_globalthin,1_fake,uncertain,correct,h=Nan ;o=3(case distorted not over smooth) ;u=1 2 5 6 7 ;p=4(chair right pendant light wrong) ;v=ok
+4776.png,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=1(more distorted than lacks imperfections)  2(expression uncertain  can't see any open eyes) ;u=3 4 ;v=ok
+2600_441.png,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=4 6 ;u=1 2 and 3(bubble ooframe) 5 7 ;v=ok  text defect miss
+1735_139.png,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=Nan ;u=1 2 3 4(vacuous) 5; w=6 ;v=ok 
+4019_113.png,B_fake_globalthin,1_fake,wrong,correct,h=Nan ;o=4(no shadows) ;u=1 2 3 5 6 ;v=ok
+4605_181.png,B_fake_globalthin,1_fake,uncertain,correct,h=Nan ;o=3(no shadows cast by the dog) ;u=1 2 5; p=4(anatomy right reason but not head angle  rear half bend y-axis rather than z-axis) ;v=ok
+1369_238.png,B_fake_globalthin,1_fake,uncertain,correct,h=Nan ;o=2(not seeing any discontinuity from the fur) 4(no recognizable shadow cast by the face and body) ;u=1 3 5 ;p=6 ;v=ok
+1154.jpg,C_real_confident,0_real,correct,correct,
+1806.jpg,C_real_confident,0_real,correct,correct,
+3373.jpg,C_real_confident,0_real,correct,correct,
+2559.jpg,C_real_confident,0_real,correct,correct,
+4192.jpg,C_real_confident,0_real,correct,correct,
+3319.jpg,C_real_confident,0_real,correct,correct,
+627.jpg,C_real_confident,0_real,correct,correct,
+3013.jpg,C_real_confident,0_real,correct,correct,
+4669.jpg,C_real_confident,0_real,correct,correct,
+542.jpg,C_real_confident,0_real,correct,correct,
+1772.jpg,C_real_confident,0_real,correct,correct,
+1400.jpg,C_real_confident,0_real,correct,correct,
+4186.jpg,C_real_confident,0_real,correct,correct,
+1253.jpg,C_real_confident,0_real,correct,correct,
+4486.jpg,C_real_confident,0_real,correct,correct,
+460.jpg,C_real_confident,0_real,correct,correct,
+505.jpg,C_real_confident,0_real,correct,correct,
+3875.jpg,C_real_confident,0_real,correct,correct,
+4985.jpg,C_real_confident,0_real,correct,correct,
+4199.jpg,C_real_confident,0_real,correct,correct,
+4873.jpg,C_real_confident,0_real,correct,correct,
+863.jpg,C_real_confident,0_real,correct,correct,
+2258.jpg,C_real_confident,0_real,correct,correct,
+4710.jpg,C_real_confident,0_real,correct,correct,
+3228.jpg,C_real_confident,0_real,correct,correct,
+4538.jpg,C_real_confident,0_real,correct,correct,
+4011.jpg,C_real_confident,0_real,correct,correct,
+3354.jpg,C_real_confident,0_real,correct,correct,
+2079.jpg,C_real_confident,0_real,correct,correct,
+3483.jpg,C_real_confident,0_real,correct,correct,
+149.jpg,C_real_confident,0_real,correct,correct,
+542.jpg,C_real_confident,0_real,correct,correct,
+3095.jpg,C_real_confident,0_real,correct,correct,
+3394.jpg,C_real_confident,0_real,correct,correct,
+3374.jpg,C_real_confident,0_real,correct,correct,
+333.jpg,C_real_confident,0_real,correct,correct,
+4897.jpg,C_real_confident,0_real,correct,correct,
+500.jpg,C_real_confident,0_real,correct,correct,
+4075.jpg,C_real_confident,0_real,correct,correct,
+3686.jpg,C_real_confident,0_real,correct,correct,
+4396.jpg,C_real_confident,0_real,correct,correct,
+4265.jpg,C_real_confident,0_real,correct,correct,
+2820.jpg,C_real_confident,0_real,correct,correct,
+3908.jpg,C_real_confident,0_real,correct,correct,
+393.jpg,C_real_confident,0_real,correct,correct,
+4642.jpg,C_real_confident,0_real,correct,correct,
+2411.jpg,C_real_confident,0_real,correct,correct,
+1112.jpg,C_real_confident,0_real,correct,correct,
+3041.jpg,C_real_confident,0_real,correct,correct,
+527.jpg,C_real_confident,0_real,correct,correct,
+2629.jpg,C_real_confident,0_real,correct,correct,
+4335.jpg,C_real_confident,0_real,correct,correct,
+3236.jpg,C_real_confident,0_real,correct,correct,
+3513.jpg,C_real_confident,0_real,correct,correct,
+282.jpg,C_real_confident,0_real,correct,correct,
+4171.jpg,C_real_confident,0_real,correct,correct,
+4749.jpg,C_real_confident,0_real,correct,correct,
+590.jpg,C_real_confident,0_real,correct,correct,
+822.jpg,C_real_confident,0_real,correct,correct,
+4330.jpg,C_real_confident,0_real,correct,correct,
+619.jpg,C_real_confident,0_real,correct,correct,
+4777.jpg,C_real_confident,0_real,correct,correct,
+4496.jpg,C_real_confident,0_real,correct,correct,
+91.jpg,C_real_confident,0_real,correct,correct,
+4995.jpg,C_real_confident,0_real,correct,correct,
+4251.jpg,C_real_confident,0_real,correct,correct,
+1534.jpg,C_real_confident,0_real,correct,correct,
+1302.jpg,C_real_confident,0_real,correct,correct,
+1171.jpg,C_real_confident,0_real,correct,correct,
+133.jpg,C_real_confident,0_real,correct,correct,
+1347.jpg,C_real_confident,0_real,correct,correct,
+4413.jpg,C_real_confident,0_real,correct,correct,
+949.jpg,C_real_confident,0_real,correct,correct,
+3002.jpg,C_real_confident,0_real,correct,correct,
+346.jpg,C_real_confident,0_real,correct,correct,
+4434.jpg,C_real_confident,0_real,correct,correct,
+1670.jpg,C_real_confident,0_real,correct,correct,
+4838.jpg,C_real_confident,0_real,correct,correct,
+4261.jpg,C_real_confident,0_real,correct,correct,
+3757.jpg,C_real_confident,0_real,correct,correct,
+129.jpg,C_real_abstain,0_real,correct,,
+4661.jpg,C_real_abstain,0_real,correct,,
+4111.jpg,C_real_abstain,0_real,correct,,
+2182.jpg,C_real_abstain,0_real,correct,,
+521.jpg,C_real_abstain,0_real,correct,,
+1029.jpg,C_real_abstain,0_real,correct,,
+1010.jpg,C_real_abstain,0_real,correct,,
+2153.jpg,C_real_abstain,0_real,correct,,
+2776.jpg,C_real_abstain,0_real,correct,,
+2666.jpg,C_real_abstain,0_real,correct,,
+340.jpg,C_real_abstain,0_real,correct,,
+3861.jpg,C_real_abstain,0_real,correct,,
+1380.jpg,C_real_abstain,0_real,correct,,
+1455.jpg,C_real_abstain,0_real,correct,,
+4074.jpg,C_real_abstain,0_real,correct,,
+43.jpg,C_real_abstain,0_real,correct,,
+4581.jpg,C_real_abstain,0_real,correct,,
+179.jpg,C_real_abstain,0_real,correct,,
+2944.jpg,C_real_abstain,0_real,correct,,
+89.jpg,C_real_abstain,0_real,correct,,

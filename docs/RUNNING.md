@@ -1,4 +1,8 @@
-# Deploy guide — faithful AIGI-explanation pipeline
+# Run guide — faithful AIGI-explanation pipeline
+
+> Research code from an undergraduate thesis. The reported 50,000-image evaluation was run in
+> batch mode (`scripts/run_batch.py`) on a rented GPU. **Mode B (service)** below is a design
+> sketch only — it was not built or tested.
 
 ## 0. Cái gì chạy ở đâu (quan trọng nhất)
 
@@ -14,9 +18,12 @@
 
 → GPU cần cho **B-Free + GDINO** (co-locate, batch Kaggle). Máy bạn (Mac) **không bao giờ** host VLM/B-Free/GDINO.
 
-## 0b. Kênh grounding = locate-then-examine (LTE, partner)
+## 0b. Kênh grounding = locate-then-examine (LTE)
 
-Grounding KHÔNG phải 1 pass full-image — nó là **LTE 2 nửa** (`grounding/`):
+> **Trạng thái:** nhánh LOCATE → crop chỉ là **thử nghiệm** — mới thử trên vài lô ảnh nhỏ, cải thiện gần như không có;
+> lần chạy 50.000 ảnh dùng `--no-gdino` (chỉ soi toàn ảnh, K=3 lần + OR-vote).
+
+Thiết kế đầy đủ là **LTE 2 nửa** (`grounding/`):
 - **LOCATE** (`GDinoLocator` / perception): ảnh → loci frontier. GDINO deterministic, GT-50 recall 87% (hand 5/5, text 5/5, face 2/2; structure 8/11 → holistic đỡ). = đòn-bẩy #1 (crop-availability).
 - **EXAMINE** (`CropVoteGrounder`): mỗi locus → crop → ground K lần + 1 pass holistic → **OR-vote** → claims + **`vote_count`**. `vote_count` = confidence-signal vào Critic (3/3=signal, swing=noise), **KHÔNG** union-verdict.
 - Critic gate LOCALIZED bằng `vote_count >= min_votes` (mặc định 2); `vote_count==0` = single-pass không bị phạt.
@@ -27,7 +34,7 @@ Grounding KHÔNG phải 1 pass full-image — nó là **LTE 2 nửa** (`groundin
 
 Hai file này là "labeled-subset products". Không cần build lại trừ khi đổi bộ reference.
 
-## 2. Hai chế độ deploy
+## 2. Hai chế độ chạy
 
 ### Mode A — BATCH (khuyến nghị cho thesis: chạy 1 lần lấy số, tắt máy được)
 ```
@@ -40,7 +47,7 @@ Hai file này là "labeled-subset products". Không cần build lại trừ khi 
 - Phần GPU tách rời, chạy 1 lần trên Kaggle.
 - Phần API + Critic chạy trên VM luôn-bật (Mac tắt được). Có resume nên ngắt/mở lại không mất.
 
-### Mode B — SERVICE (always-on, ảnh mới liên tục)
+### Mode B — SERVICE (phác thảo thiết kế, chưa xây / chưa kiểm thử)
 - Tất cả backend **live**: `LiveBFree(forward_fn)` (cần GPU host) + `OpenRouterVLM` + Calibrator/Retriever.
 - `Pipeline.run(image)` mỗi request. Blocker duy nhất = phải có GPU host cho B-Free.
 
@@ -56,7 +63,7 @@ from detector.retrieval import Retriever
 from grounding import LiveGrounder
 from perception import LivePerceiver
 # prompts đã khoá:
-from experiments.pilot_diagnostic.vlm.openrouter_vlm_grounding_test import SYS_E, PROMPT_E
+from grounding.prompts import SYS_E, PROMPT_E
 
 # --- channels ---
 calibrator = Calibrator.load("detector/calibrator.json")
@@ -83,7 +90,7 @@ print(res.verdict.verdict, res.verdict.regime)
 print(res.report)
 ```
 
-⚠️ **Trên ảnh MỚI (production): KHÔNG truyền `exclude_stems`.** Ảnh mới không nằm trong bank nên không có self-match. `exclude_family/exclude_stems` chỉ dùng khi *đánh giá chính bộ labeled-subset* (leave-self-out).
+⚠️ **Trên ảnh MỚI (ngoài bộ reference): KHÔNG truyền `exclude_stems`.** Ảnh mới không nằm trong bank nên không có self-match. `exclude_family/exclude_stems` chỉ dùng khi *đánh giá chính bộ labeled-subset* (leave-self-out).
 
 ## 4. Phần bạn phải tự cung cấp (chưa nằm trong repo vì là model lớn)
 1. **B-Free model** (code + weights). **Wrapper đã committed**: `detector/bfree_forward.py` (turnkey, GPU/CPU, jpgNAT q90 đúng điều kiện bank). Chỉ cần cấp model qua env var:
@@ -100,19 +107,13 @@ print(res.report)
 
 (Grounding prompt `SYS_E/PROMPT_E` đã khoá trong repo.)
 
-## 5. Chạy liên tục + monitor (Mac tắt được)
-- **Host**: VM rẻ luôn-bật cho phần API+Critic (B-Free precompute Kaggle).
-- **Supervisor**: pm2 / systemd / Docker `restart: always` (auto-restart khi crash).
-- **Resume**: runner skip key đã xong → ngắt/mở lại không mất tiến độ.
-- **Monitor**:
-  - ⭐ **Slack** (token đã có trong `.env`): post tiến độ mỗi N ảnh + alert on-crash → xem trên điện thoại, zero infra.
-  - **healthchecks.io**: heartbeat — ngừng ping = nó báo "batch chết".
-  - (tùy chọn) **pm2.io**: dashboard web CPU/mem/log live.
+## 5. Chạy dài + tiếp tục khi bị ngắt
+- **Resume**: `run_batch.py` bỏ qua ảnh đã có trong CSV kết quả → ngắt/mở lại không mất tiến độ.
+- Giám sát / cảnh báo tự động (Slack, healthchecks, …) **chưa được xây** — chỉ là hướng mở rộng.
 
 ## 6. Chi phí
-- VLM-instruct $0.20/$0.88 per M tokens; ~$0.0006/ảnh → **100k ảnh ≈ $50–60**.
-- B-Free Kaggle = free (2×T4). VM nhỏ ≈ $5/tháng.
-- KHÔNG self-host 235B (470GB) → không phí GPU lớn.
+- Grounding 235B gọi qua API, tính theo token (luận văn ghi nhận ở mức vài phần nghìn USD mỗi ảnh).
+- KHÔNG self-host 235B (~472GB ở BF16, không vừa một GPU đơn).
 
 ## 6b. Evaluation faithfulness (lõi thesis) — `eval/` + `scripts/run_eval.py`
 
@@ -130,23 +131,23 @@ Nguyên lý FREE: *fabricate-on-reals ⟹ untrustworthy-everywhere* → over-fir
 known-reals bắt faithfulness-break không cần annotate từng fire.
 
 **Hai chế độ:**
-- **PRE-DEPLOY** (số cho thesis): `run_eval.py --csv holdout_labelled.csv` → ECE +
+- **ĐÁNH GIÁ** (số cho thesis): `run_eval.py --csv holdout_labelled.csv` → ECE +
   over-fire + audit-queue (chấm tay → `--graded`). Chạy trên **labeled-holdout DISJOINT
   với 2k bank**.
-- **DEPLOY-monitor** (không GT per-ảnh): `run_eval.py --canary --csv canary_reals.csv`
-  trên **real-canary cố định**; over-fire vượt baseline+tol → exit≠0 → alert (Slack/pm2).
+- **CANARY** (không GT per-ảnh): `run_eval.py --canary --csv canary_reals.csv`
+  trên **real-canary cố định**; over-fire vượt baseline+tol → exit≠0 (để script/CI bắt lỗi).
   + theo dõi abstain-rate / regime-dist / over-dispersion / low-vote (FREE, drift).
 
 ⚠️ Faithfulness **KHÔNG free-transfer** = property của (model×prompt×guard×calibration)
-trên **phân phối cụ thể** → phải re-measure canary trên phân phối deploy, KHÔNG giả định
+trên **phân phối cụ thể** → phải đo lại canary trên phân phối mới, KHÔNG giả định
 số P3 đúng nguyên.
 
-## 6c. Disjointness 2k-reference vs ảnh-deploy (chống leakage)
+## 6c. Disjointness 2k-reference vs ảnh mới (chống leakage)
 - **2k** (calibrator A + bank B) = labeled-reference, "tiêu" làm cơ sở so sánh — KHÔNG phải đối tượng phân loại.
-- Ảnh deploy = ảnh **MỚI**, query VÀO bank 2k → **phải DISJOINT** với 2k, nếu không ảnh tự-match → purity-B thổi phồng = leakage. `run_eval.py` tự cảnh báo (`check_disjoint`).
-- `run_batch.py` production KHÔNG truyền `exclude_stems` (ảnh mới vốn ngoài bank). `exclude_*` chỉ để eval CHÍNH 2k (leave-self-out).
-- **P3 (Protocol-III) ≈ 100K** = ~10 generator × (5K COCO-real + 5K fake). 2K reference carve từ đây → deploy trên **≈98K còn lại, disjoint**. Cùng phân phối P3 → calibration/faithfulness transfer tốt (KHÔNG dính caveat cross-distribution của 6b); chỉ cần **per-family LOFO** để bank không leak biến-thể cùng-họ (Janus×N gộp 1 family).
-- (Caveat free-transfer ở 6b chỉ áp khi deploy phân phối KHÁC P3 — vd ảnh in-the-wild ngoài 10 generator này.)
+- Ảnh đánh giá / ảnh mới = ảnh **NGOÀI 2k**, query VÀO bank 2k → **phải DISJOINT** với 2k, nếu không ảnh tự-match → purity-B thổi phồng = leakage. `run_eval.py` tự cảnh báo (`check_disjoint`).
+- `run_batch.py` trên ảnh mới KHÔNG truyền `exclude_stems` (ảnh mới vốn ngoài bank). `exclude_*` chỉ để eval CHÍNH 2k (leave-self-out).
+- **P3 (Protocol-III) ≈ 100K** = ~10 generator × (5K COCO-real + 5K fake). 2K reference carve từ đây → đánh giá trên **phần còn lại, disjoint**. Cùng phân phối P3 → calibration/faithfulness transfer tốt (KHÔNG dính caveat cross-distribution của 6b); chỉ cần **per-family LOFO** để bank không leak biến-thể cùng-họ (Janus×N gộp 1 family).
+- (Caveat free-transfer ở 6b chỉ áp khi chạy trên phân phối KHÁC P3 — vd ảnh in-the-wild ngoài 10 generator này.)
 
 ## 7. Caveat trung thực (đưa vào thesis)
 - Calibrator giả định prior 50/50 của reference; base-rate thực tế khác → Explainer đã in caveat Bayes.
