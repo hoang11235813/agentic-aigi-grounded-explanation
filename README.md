@@ -1,8 +1,8 @@
 # Agentic AIGI — Training-Free Detection with Evidence-Grounded Explanation
 
 Training-free pipeline: **B-Free** (off-the-shelf, frozen) drives the verdict; a
-**symbolic Critic** governs; the VLM **grounding channel (locate-then-examine)**
-produces a *faithful* explanation. The contribution is the explanation layer and its
+**symbolic Critic** governs; the VLM **grounding channel** (whole-image examine in the
+reported run; locate-then-examine crops are experimental) produces a *faithful* explanation. The contribution is the explanation layer and its
 governance — not the detector.
 
 > **Research code** for our undergraduate thesis (HCMUS, 2026). It is organised for
@@ -14,7 +14,7 @@ Input ─┬─ B-Free ─┬─ Calibrator A (cal_p, ref-class)
        │          └─ Retriever  B (purity, tightness, exemplars)
        └─ Examine whole image (235B, sampled K=3, OR-vote) ─ claims + vote_count
           [optional, experimental: Locate (GDINO) → examine crops]
-   {A, B, grounding} ─ Critic (verdict + regime + explanation) ─┬─ escalation
+   {A, B, grounding} ─ Critic (verdict + regime + explanation) ─┬─ [escalation: needs crop path; never fired in 50k run]
                                                                 └─ Explainer ─ report
 ```
 
@@ -33,6 +33,10 @@ Every channel has a **replay** backend (runs offline) and a **live** backend (AP
 > adapted from LTE, 2025) is **experimental**. It was tried only on small image batches with
 > little to no improvement, and was **off** (`--no-gdino`) for the reported 50,000-image
 > evaluation, which examined the whole image only.
+>
+> **Escalation** (`critic/escalation.py`: re-ground a zoomed region to upgrade GLOBAL-THIN →
+> LOCALIZED, never changing the verdict) only fires when a region is available. With the crop
+> path off there are no regions, so escalation **never fired** in the 50,000-image evaluation.
 
 ## Evaluation code
 | path | what it backs |
